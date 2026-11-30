@@ -25,15 +25,15 @@ We will version freer-lib as Major.Minor.Revision, for example 1.0.0, under thes
 - Each major release has a =Migration= subsection in its entry in =CHANGELOG.md=, with the steps a user takes to move from the previous major version. There is no separate migration file. A major release needs its Migration subsection before it is released.
 - Major: any breaking change to the public API. Minor: backward-compatible additions. Revision: fixes, documentation, and performance changes that keep the API.
 - Before 1.0.0 the library was unversioned. The retroactive version 0.0.0 records the state of =main= at commit =e792cbe=, before this strategy. It has no changes listed. The existing tag =v0.0.0= is kept.
-- The bump-version skill in =.claude/skills/bump-version/= applies this strategy. It does not commit, tag, or push unless the user asks.
+- We apply this strategy by hand. It is a checklist in this decision, not a tool. We do not commit, tag, or push unless the user asks.
 
 * Consequences
 - A version number tells users what kind of upgrade they face.
 - Breaking changes must be written down in the Migration subsection of their major release's entry in =CHANGELOG.md=. Releases with breaking changes are not made without it.
 - Setting a version is a deliberate step, done when a release is complete and tested, and not with each commit.
-- The version is recorded in one place, so the changelog and the tag must be kept in step with it by hand, using the skill.
+- The version is recorded in one place, so the changelog and the tag must be kept in step with it by hand.
 - The retroactive 0.0.0 gives the changelog a starting point, but it says nothing about the changes before it.
 
 * Related
 - Feature: [[file:../features/queue-based-bind.org][queue-based bind]], the first release that applies this strategy as 1.0.0.
-- Skill: =.claude/skills/bump-version/SKILL.md=.
+- File: =CHANGELOG.md=, which records each release.

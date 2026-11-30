@@ -35,6 +35,7 @@ file, and a =SPEC= property linking its spec: =draft= → =accepted= → =implem
 ** Writing
 - New documents start from a copy of [[file:templates/feature.org][the template]].
 - Name modules and procedures, and say which requirement of the spec each realises.
-- Follow the project's rules in =.claude/rules/=: pure code, and freer-lib effects.
+- Follow the project's rules: pure code returns values or the Freer monad, and
+  effect handlers perform effects (see [[file:../design/decisions/0003-pure-and-effectful-code.org][decision 0003]]).
 - Keep it to what the code and the Scribble documentation don't already say: the
   reasons for the shape of the code and where each requirement is verified.

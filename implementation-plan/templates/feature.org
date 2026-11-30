@@ -1,0 +1,18 @@
+:PROPERTIES:
+:STATUS: draft
+:DATE: YYYY-MM-DD
+:END:
+#+TITLE: Feature title
+
+* Summary
+* Architectural direction
+** New modules
+** Extended modules
+** Reused, generalized and moved code
+** Removed or consolidated code
+** Structures and data
+* Pseudo-examples
+* Requirement coverage
+* Open questions
+* Related
+- Spec: [[file:../../design/features/short-title.org][Spec]].

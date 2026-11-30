@@ -31,7 +31,6 @@ We will use Option B.
 
 * Related
 - [[file:0001-no-contracts.org][0001. No runtime contracts; tests check types]].
-- Rules: =.claude/rules/pure-code.md= and =.claude/rules/monadic-code.md=.
 - [[file:../features/state-effect.org][State effect]] (draft).
 
 * Amendment (2026-10-18)

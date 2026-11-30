@@ -8,13 +8,15 @@ implement its cases, and the plan says which spec requirement each case verifies
   - [[file:features/state-effect.org][State effect]]
   - [[file:features/concurrency.org][Concurrency and parallelism]]
 - [[file:templates/][Templates]]: the template for a new test plan.
-- [[file:../design/index.org][Design]] and [[file:../detailed-design/index.org][detailed design]]: the specs and designs the plans are based on.
+- [[file:../design/index.org][Design]] and [[file:../implementation-plan/index.org][implementation plan]]: the specs and plans the plans are based on.
 
 * Conventions
 ** Status
 Every test plan has a =STATUS= property in the property drawer at the top of the file,
-and =SPEC= and =DETAILED_DESIGN= properties linking its spec and detailed design:
-=draft= → =accepted= → =implemented=; or =superseded=.
+and =SPEC= and =IMPLEMENTATION_PLAN= properties linking its spec and implementation
+plan: =draft= → =accepted= → =implemented=; or =superseded=. Test plans for features
+that still have a detailed design in the archived
+[[file:../detailed-design/index.org][detailed-design/]] keep a =DETAILED_DESIGN= property instead.
 
 ** Naming
 - =features/short-title.org=, the same name as the spec in =design/features/=.

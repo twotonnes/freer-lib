@@ -2,7 +2,7 @@
 :STATUS: draft
 :DATE: YYYY-MM-DD
 :SPEC: ../../design/features/short-title.org
-:DETAILED_DESIGN: ../../detailed-design/features/short-title.org
+:IMPLEMENTATION_PLAN: ../../implementation-plan/features/short-title.org
 :END:
 #+TITLE: Feature title: test plan
 
@@ -19,9 +19,13 @@ Fixture: shared helpers and setup, and where they are defined.
 |---------------+---------------|
 | Requirement 1 | 1             |
 
+* Manual Checks
+- ...
+
 * Open questions
 - ...
 
 * Related
 - [[file:../../design/features/short-title.org][Spec]]
-- [[file:../../detailed-design/features/short-title.org][Detailed design]]
+- [[file:../../implementation-plan/features/short-title.org][Implementation plan]]
+- Older plans: the detailed design in =../../detailed-design/features/short-title.org=, where one exists.

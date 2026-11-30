@@ -30,5 +30,5 @@ Tests are the type check, so their coverage must be good enough for that. Each p
 - Failure conditions that a contract used to reject are handled by values or effects, as the pure-code rule already requires.
 
 * Related
-- Rule: =.claude/rules/pure-code.md=.
-- Agents and skills: =.claude/agents/code-writer.md=, =.claude/agents/test-writer.md=, =.claude/skills/test-writing/SKILL.md=.
+- [[file:0003-pure-and-effectful-code.org][0003. Pure and effectful code]].
+- [[file:../architecture.org][Architecture]].

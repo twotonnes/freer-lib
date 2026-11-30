@@ -1,0 +1,32 @@
+:PROPERTIES:
+:STATUS: draft
+:DATE: 2026-11-28
+:END:
+#+TITLE: Implementation plan index
+
+The implementation plan for each feature, in [[file:features/][features/]], gives the
+architectural direction of its implementation: the modules to add or extend,
+the code to reuse, generalize, move, or remove, and pseudocode samples
+grounded in the code. It is written from the accepted spec, before any test is
+written, and only the user accepts it. It replaces the detailed design in the
+pipeline. The historical designs stay in
+[[file:../detailed-design/index.org][detailed-design/]].
+
+* Contents
+- [[file:features/][Features]]: one implementation plan per feature.
+- [[file:templates/][Templates]]: the template for a new implementation plan.
+
+* Conventions
+** Status
+Every implementation plan has a =STATUS= property in the property drawer at the
+top of the file, and a =SPEC= property linking its spec:
+=draft= → =accepted=; or =superseded=.
+
+** Naming
+- =features/short-title.org=, the same name as the spec in =design/features/=.
+
+** Writing
+- New documents start from a copy of [[file:templates/feature.org][the template]].
+- Say which requirement of the spec each piece of the plan serves.
+- Keep it to the smallest plan that gives the implementation its direction: no
+  procedure bodies, no algorithms, no test cases.

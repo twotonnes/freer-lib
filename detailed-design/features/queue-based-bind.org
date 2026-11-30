@@ -61,7 +61,7 @@ Requirement numbers refer to the [[file:../../design/features/queue-based-bind.o
   appears only as the remainder after the last function is popped, never inside a =node=.
 
 ** Procedures
-Types follow the code-writer's convention (see =.claude/agents/code-writer.md=). The name
+Types follow the project's convention: each procedure has a ;; Type: comment above it; tests check it. The name
 >>= is the exported name; it is the same procedure as =bind= (the code exports >>=, and =bind= is
 an internal name for it; a test checks =eq?=). Procedures
 not listed are unchanged: =free?=, =do-m=, =sequence=, =map-m=. =bind= is not exported; =>>== is.
@@ -152,7 +152,8 @@ not listed are unchanged: =free?=, =do-m=, =sequence=, =map-m=. =bind= is not ex
 
 ** Effects and the pure/impure boundary
 - The feature has no effects and no outside state. All procedures above are pure, as
-  [[file:../../design/decisions/0001-no-contracts.org][decision 0001]] and =.claude/rules/pure-code.md= require.
+  [[file:../../design/decisions/0001-no-contracts.org][decision 0001]] and
+  [[file:../../design/decisions/0003-pure-and-effectful-code.org][decision 0003]] require.
 - Continuations supplied by the user, and handlers, run inside =resume= and =run=. An error
   they raise propagates to the caller, as today (requirement 5). The library holds no state
   that outlives a call, so a later =run= is unaffected.
