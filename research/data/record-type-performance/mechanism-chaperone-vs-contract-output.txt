@@ -1,0 +1,15 @@
+direct struct accessor (s2-b): 4.24 ns/op, 0.01 B/op
+plain closure: 4.22 ns/op, 0.01 B/op
+renamed closure: 7.48 ns/op, 0.02 B/op
+chaperoned car: 106.38 ns/op, 240.21 B/op
+generic accessor, precreated (foo): 31.99 ns/op, 64.12 B/op
+renamed generic accessor: 64.48 ns/op, 64.07 B/op
+contract f (-> any/c any/c): 30.55 ns/op, 80.03 B/op
+contract g (-> pair? any/c): 42.72 ns/op, 80.04 B/op
+typed record accessor (tr2-b): 135.31 ns/op, 240.15 B/op
+record-ref contracted: 7467.74 ns/op, 3141.73 B/op
+renamed-closure chaperone? #f impersonator? #f
+renamed-generic chaperone? #f
+tr2-b chaperone? #f
+record-ref chaperone? #t
+record? chaperone? #t

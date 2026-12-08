@@ -1,0 +1,23 @@
+#+TITLE: T-0003 Write the record/lens implementation plan
+:PROPERTIES:
+:ID: T-0003
+:STATUS: canceled
+:TYPE: implementation-plan
+:DATE: 2026-12-08
+:END:
+:CANCELED: Superseded by T-0007, which revises the plan for typed records; T-0003's untyped plan is obsolete
+:FEATURE: record-lens
+
+* Outcome
+An implementation plan for record lenses at implementation-plan/features/record-lens.org, naming the module to add, the struct-lens code to mirror or reuse, the record operations to use, and pseudocode, checked by the user accepting it.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/record-lens.org][spec: Record lenses]]
+- deliverable: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- depends-on: [[file:T-0001-write-the-record-lens-spec.org][T-0001]] — spec: Write the record/lens spec
+# END TICKET LINKS
+
+* Result
+
+* Notes

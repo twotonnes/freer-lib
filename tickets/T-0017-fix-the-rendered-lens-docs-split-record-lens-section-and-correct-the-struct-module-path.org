@@ -1,0 +1,46 @@
+#+TITLE: T-0017 Fix the rendered lens docs: split record lens section and correct the struct module path
+:PROPERTIES:
+:ID: T-0017
+:STATUS: done
+:TYPE: fix
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+The rendered HTML has named lens section headings (no ???), struct/lens and struct/lens-out cross-references resolve, and the struct and record lens-out examples evaluate; make docs builds with no undefined-tag warnings for lens symbols.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- input: [[file:../scribblings/lens/struct.scrbl][scribblings/lens/struct.scrbl]]
+- input: [[file:T-0015-run-the-record-lens-test-suite.org][ticket: T-0015 Run the record/lens test suite]]
+- deliverable: [[file:../scribblings/lens/overview.scrbl][scribblings/lens/overview.scrbl]]
+- deliverable: [[file:../scribblings/lens/record.scrbl][scribblings/lens/record.scrbl]]
+- deliverable: [[file:../scribblings/lens/struct.scrbl][scribblings/lens/struct.scrbl]]
+- relates-to: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+- related: [[file:T-0018-fix-the-scribble-chapters-use-parts-and-repair-the-broken-lens-examples.org][T-0018]] — fix: Fix the scribble chapters: use parts and repair the broken lens examples
+# END TICKET LINKS
+
+* Result
+
+- New =scribblings/lens/record.scrbl= with its own =@section{Record Lenses}=
+  and one =@defmodule[freer-lib/lens/record-lens]=; =record/lens= and
+  =record/lens-out= prose and examples moved there with their own eval setup.
+- =scribblings/lens/struct.scrbl=: title back to =Struct Lenses=, record
+  content removed, =struct/lens-out= example module path fixed to
+  =freer-lib/lens/struct-lens=.
+- =scribblings/lens/overview.scrbl= includes =record.scrbl= after
+  =struct.scrbl=.
+- No =.rkt= file or test touched; AC-9 holds.
+- Verified: =raco make scribblings/manual.scrbl= OK; full scribble build to
+  /tmp/opencode/docs-check2 exits 0 with empty stderr — no undefined-tag
+  warnings and no duplicate exporting-library warnings. Headings now render
+  named: 6.3.1 Struct Lenses, 6.4.1 Record Lenses; =struct/lens= and
+  =struct/lens-out= resolve to =freer-lib/lens/struct-lens=.
+- Left as-is (pre-existing, out of scope): the =6.x= level still shows =???=
+  because the =*/overview.scrbl= files use =@title= rather than =@part=; this
+  affects every overview, not just lenses. The =struct/lens-out= example still
+  raises =person: arity mismatch= at the committed baseline because the shared
+  =sl-eval= keeps the earlier 3-field =person=; unchanged from HEAD.
+* Notes

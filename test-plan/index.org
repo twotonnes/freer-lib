@@ -7,6 +7,7 @@ implement its cases, and the plan says which spec requirement each case verifies
 - [[file:features/][Features]]: one test plan per feature.
   - [[file:features/state-effect.org][State effect]]
   - [[file:features/concurrency.org][Concurrency and parallelism]]
+  - [[file:features/record-lens.org][Record lenses]]
 - [[file:templates/][Templates]]: the template for a new test plan.
 - [[file:../design/index.org][Design]] and [[file:../implementation-plan/index.org][implementation plan]]: the specs and plans the plans are based on.
 

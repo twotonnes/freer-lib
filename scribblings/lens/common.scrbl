@@ -8,7 +8,7 @@
 @(define common-eval (make-base-eval))
 @interaction-eval[#:eval common-eval (require freer-lib)]
 
-@section{Common Lenses}
+@title{Common Lenses}
 
 @defmodule[freer-lib/lens/common-lenses]
 
@@ -39,13 +39,13 @@ built on top of @racketmodname[freer-lib/lens/lens].
   @examples[#:eval common-eval
     (struct point (x y) #:transparent)
 
-    (define point-x (struct-lens point x))
-    (define point-y (struct-lens point y))
+    (define x-lens (struct-lens point x))
+    (define y-lens (struct-lens point y))
 
     (define p (point 3 7))
 
-    (view-l point-x p)
-    (set-l  point-y 42 p)
-    (over-l point-x add1 p)
+    (view-l x-lens p)
+    (set-l  y-lens 42 p)
+    (over-l x-lens add1 p)
   ]
 }

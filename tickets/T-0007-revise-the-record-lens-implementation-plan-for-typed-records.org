@@ -1,0 +1,26 @@
+#+TITLE: T-0007 Revise the record/lens implementation plan for typed records
+:PROPERTIES:
+:ID: T-0007
+:STATUS: done
+:TYPE: implementation-plan
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+implementation-plan/features/record-lens.org revised to describe record/lens and record/lens-out over rebellion typed records, matching the revised spec: record/lens defines the type through define-record-type (constructor, predicate, accessors, match pattern, descriptor) and one lens per field; reading is the field accessor, setting rebuilds through the keyword constructor; record/lens-out exports the type and its lenses; the plan's requirement coverage table matches spec requirements 1-8 and AC-1 through AC-9 (the current plan still refers to requirement 9 and AC-10, which the revised spec does not have). Cite the revised spec as input. STATUS draft until the user accepts.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/record-lens.org][spec: Record lenses]]
+- deliverable: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- depends-on: [[file:T-0006-revise-the-record-lens-spec-to-target-typed-records.org][T-0006]] — spec: Revise the record/lens spec to target typed records
+- required-by: [[file:T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
+- required-by: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+- related: [[file:T-0009-review-the-record-lens-implementation-plan.org][T-0009]] — review code: Review the record/lens implementation plan
+# END TICKET LINKS
+
+* Result
+
+* Notes
+Originally depended on T-0003 (the untyped plan ticket). T-0003 was canceled as superseded, so the dependency was removed by hand and T-0007 now depends only on T-0006. Run `ticket sync` to confirm the link block stays stable.

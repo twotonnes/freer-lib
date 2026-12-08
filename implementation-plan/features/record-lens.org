@@ -1,0 +1,214 @@
+:PROPERTIES:
+:STATUS: accepted
+:DATE: 2026-12-08
+:SPEC: ../../design/features/record-lens.org
+:END:
+#+TITLE: Record lenses implementation plan
+
+* Summary
+One new module, =lens/record-lens.rkt=, gives rebellion typed records what
+=lens/struct-lens.rkt= gives structs. The =record/lens= form expands into
+rebellion's =define-record-type=, so the record type gets all its bindings from
+rebellion: the keyword constructor, the predicate, one accessor per field, a
+match pattern, and a descriptor. On top of the type, the form defines one lens
+per field. Reading a field lens is the field accessor. Setting it rebuilds the
+record through the keyword constructor with the one field replaced. The
+=record/lens-out= provide form delegates the type's export list to rebellion's
+=record-out= and adds the lens names. The module is re-exported beside the
+struct lens forms from =lens/main.rkt= and documented in the same scribble
+section.
+
+* Architectural direction
+** New modules
+- =lens/record-lens.rkt= (=#lang racket/base=), providing =record/lens= and
+  =record/lens-out= (requirements 1, 2, 8). At run time it requires ="lens.rkt"=
+  for the =lens= struct and =racket/provide-syntax=; at phase 0 it requires
+  =rebellion/type/record= as the source of =define-record-type= and
+  =record-out=. For syntax it requires =racket/base=, =racket/syntax=,
+  =syntax/parse=, and rebellion's =rebellion/type/record/binding= for the
+  =record-id= syntax class. The
+  requires have the same shape as =lens/struct-lens.rkt=, with rebellion's
+  record modules in place of =racket/struct-info= (struct-lens.rkt:7-13).
+- The expansion refers to =define-record-type= and =record-out= through the
+  record-lens module's own requires, so a module that uses =record/lens= needs
+  no rebellion require of its own.
+- The module follows the shape of =lens/struct-lens.rkt= without sharing its
+  code. The two macros share the =format-id= naming rule (struct-lens.rkt:21)
+  and the =lens= value from lens/lens.rkt:14. Everything else differs:
+  =struct/lens= spends its expansion on the struct definition and
+  =struct-copy=, while =record/lens= delegates the whole type definition to
+  rebellion and spends its expansion on the rebuild. =struct/lens-out= reads
+  struct info, and =record/lens-out= reads rebellion's record binding. Sharing
+  the code would couple two features the spec keeps apart (changes to the
+  struct lens feature are out of scope) to save one line, and would put AC-9 at
+  risk. Following the shape leaves =lens/struct-lens.rkt= untouched.
+
+** Extended modules
+- =lens/main.rkt=: require ="record-lens.rkt"= and add
+  =(all-from-out "record-lens.rkt")= beside the struct-lens line
+  (lens/main.rkt:3-11), so both form families leave through one entry point
+  (requirement 8). Root =main.rkt= already re-exports =lens/main.rkt=
+  (main.rkt:9), so it needs no change.
+- =scribblings/lens/struct.scrbl=: document =record/lens= and =record/lens-out=
+  beside the struct forms, with a second
+  =@defmodule[freer-lib/lens/record-lens]= block in the same section
+  (requirement 8). The section title widens from "Struct Lenses"
+  (struct.scrbl:11) to "Struct and Record Lenses".
+
+** Reused, generalized and moved code
+- Reused unchanged: the =lens= struct and =view-l=, =set-l=, =over-l=,
+  =lens-compose= from =lens/lens.rkt= (lens.rkt:14, 23, 33-34, 70, 100)
+  (requirement 6). Rebellion is already a dependency (info.rkt:6), and the
+  library already requires =rebellion/type/record= in its effect modules
+  (effects/state-effect.rkt:12).
+- The whole type definition is rebellion's. =record/lens= expands into
+  =(define-record-type name (field ...))=, which defines the keyword
+  constructor, the predicate, one accessor per field, a match pattern, and the
+  descriptor (rebellion =type/record/private/definition-macro.rkt:91-109=).
+  Nothing in this plan restates any of them (requirement 1). The library's own
+  effect modules are the in-repo example of =define-record-type= and its
+  bindings (effects/state-effect.rkt:15-16).
+- Reading is the field accessor rebellion defines, =name-field= by rebellion's
+  default naming (rebellion =type/private/naming.rkt:55-56=). No new code
+  (requirement 3).
+- Setting is the rebuild that rebellion's own =define-record-setter= performs:
+  read every other field from the record, then call the keyword constructor
+  with the one field replaced (rebellion
+  =type/record/private/definition-macro.rkt:132-138=). The constructor is
+  reached through the record name in expression position, the way the
+  library's own effect modules call theirs (effects/state-effect.rkt:20). The
+  plan inlines that rebuild into the lens's set function instead of defining a
+  setter, so the form creates no binding beyond the lenses (requirement 1).
+  =define-record-setter= passes every field to the constructor in
+  =record-id= order, which rebellion sorts by field name; the inlined rebuild
+  must pass them in that same order. The rebuild covers requirements 4 and 5:
+  the type fixes the field set, so every record of the type has every field,
+  and the three lens laws hold for every value of the type (decided item 4).
+- =record/lens-out= reuses rebellion's =record-out= from
+  =rebellion/type/record=: =(record/lens-out name)= expands to
+  =(combine-out (record-out name) lens-name ...)=. The type's export list is
+  rebellion's own: the record type with its constructor, the predicate, the
+  field accessors, and the descriptor (rebellion
+  =type/record/private/provide-transformer.rkt:16-27=). The expansion adds
+  every lens name to that list (requirement 7).
+- The field list comes from rebellion's =record-id= syntax class, the same
+  class =record-out= uses (rebellion =type/record/binding.rkt:91-129=,
+  =provide-transformer.rkt:20=); the lens names are formed from the field
+  names by the =format-id= rule of requirement 2. A wrong argument fails with
+  rebellion's own message, "a static record-binding? value"
+  (=type/record/binding.rkt:107=). This replaces the struct info lookup of
+  =struct/lens-out= (struct-lens.rkt:45).
+- Rebellion's untyped record facility (=rebellion/collection/record=,
+  =record-ref=, =record-merge2=) is not used. The spec targets typed records
+  only, on the research's measured recommendation (decided item 1).
+- Nothing is generalized or moved.
+- Tests live in =module+ test= inside =lens/record-lens.rkt=, next to what
+  they test. The =record/lens-out= test needs a separate requiring module, so
+  it sits in =lens/main.rkt= beside the =struct/lens-out= test, for the cycle
+  reason recorded there (lens/main.rkt:14-15). The test cases come from the
+  test plan.
+
+** Removed or consolidated code
+- Nothing. The feature only adds, so it ships in a minor release (decision
+  0002). =lens/struct-lens.rkt=, =lens/lens.rkt=, and rebellion stay untouched
+  (AC-9).
+
+** Structures and data
+- No new structure. Rebellion's =define-record-type= already binds the record
+  name at phase 1 to a =record-binding= that holds the fields (rebellion
+  =type/record/private/definition-macro.rkt:73-89=,
+  =type/record/binding.rkt:44-53=). =record/lens-out= reads that binding, the
+  way =struct/lens-out= reads struct info (struct-lens.rkt:45).
+- Defaults the spec leaves open, fixed here:
+  - Form names =record/lens= and =record/lens-out=, following =struct/lens= and
+    =struct/lens-out= (struct-lens.rkt:3-5).
+  - Fields are written as field names, =(record/lens person (name age))=, the
+    way rebellion's =define-record-type= writes them and the way the library's
+    own effect modules write them (effects/state-effect.rkt:15-16). The
+    keywords come from the field names, derived the way rebellion derives them
+    (definition-macro.rkt:36-37).
+  - The lens name joins the record name, an arrow, and the field name: field
+    =name= gives =person->name= (requirement 2).
+  - =record/lens= takes no options and passes none through. A record type that
+    needs rebellion's renamed bindings gets no lenses from this form. Add
+    option pass-through when a user needs it (spec decided item 6).
+
+* Pseudo-examples
+#+begin_src racket
+;; The form, beside struct/lens (lens/struct-lens.rkt:15):
+(record/lens person (name age))
+
+;; It expands to, in effect: rebellion defines the type, the form adds the lenses.
+(begin
+  (define-record-type person (name age))  ; keyword constructor, predicate,
+                                           ; field accessors, match pattern,
+                                           ; descriptor (requirement 1)
+  (define person->name
+    (lens person-name                      ; requirement 3: read is the accessor
+          (lambda (new-value instance)     ; set: rebuild through the keyword
+            (person #:name new-value       ; constructor, the other fields read
+                    #:age (person-age instance)))))  ; from the record (requirements 4, 5)
+  (define person->age ...))
+
+;; The field lenses are ordinary lens/lens.rkt lenses (requirement 6):
+(define alice (person #:name "Alice" #:age 30))
+(view-l person->name alice)                 ; "Alice"
+(set-l  person->age 31 alice)               ; (person #:name "Alice" #:age 31)
+;; and the original record is unchanged: alice is still (person #:name "Alice" #:age 30)
+(over-l person->age add1 alice)            ; (person #:name "Alice" #:age 31)
+(match alice ((person #:age a) a))          ; 30, through the type's match pattern
+
+;; The provide form delegates the type's export list to rebellion's record-out
+;; and adds the lenses (requirement 7):
+(module persons racket/base
+  (require freer-lib/lens/record-lens)
+  (record/lens person (name age))
+  (provide (record/lens-out person)))
+;; (record/lens-out person) ≡ (combine-out (record-out person) person->name person->age)
+#+end_src
+
+* Requirement coverage
+| Requirement | Where it is realized |
+|-------------------------------------------------------------+---|
+| 1. the form defines the type with rebellion's bindings, one lens per field, nothing else | =record/lens= expands into =define-record-type= (rebellion definition-macro.rkt:91-109) plus one lens define per field in =lens/record-lens.rkt=. The rebuild is inlined, so there is no extra binding |
+| 2. lens name =name->field= | the same =format-id= naming rule as struct-lens.rkt:21 |
+| 3. viewing returns the field's stored value | the lens's get is rebellion's field accessor =name-field= (naming.rkt:55-56) |
+| 4. setting returns a new record, the other fields kept, the original unchanged | the lens's set rebuilds through the keyword constructor, the =define-record-setter= rebuild inlined (definition-macro.rkt:132-138) |
+| 5. the three lens laws for every value of the type | the type fixes the field set, so the rebuild reads every other field from the record it is given. The laws follow (decided item 4) |
+| 6. an ordinary lens | each field lens is =(lens get set)= from lens/lens.rkt:14. =view-l=, =set-l=, =over-l=, =lens-compose= take it unchanged |
+| 7. the provide form exports the type's bindings and every lens | =record/lens-out= expands to =(combine-out (record-out name) lens-name ...)=, reusing rebellion's record-out (provide-transformer.rkt:16-27) |
+| 8. beside the struct lens forms, the same documentation section | =lens/main.rkt= re-export; =scribblings/lens/struct.scrbl=, same section |
+| AC-1. the type defined as rebellion's form defines it, one lens per field | the same expansion as requirement 1 |
+| AC-2. =person->name= | the same rule as requirement 2 |
+| AC-3. viewing returns the stored value | the same accessor as requirement 3 |
+| AC-4. set replaces the field, the rest equal, the original unchanged | the same rebuild as requirement 4 |
+| AC-5. the three lens laws hold | the same argument as requirement 5 |
+| AC-6. viewing, setting, over, compose work with the existing operations | the same lens value as requirement 6 |
+| AC-7. the requiring module gets the type, constructor, predicate, accessors, descriptor, and lenses | the same expansion as requirement 7 |
+| AC-8. the forms beside the struct forms, the same doc section, by inspection | the same places as requirement 8 |
+| AC-9. the struct lens forms and the lens operations unchanged, their tests pass | =lens/struct-lens.rkt= and =lens/lens.rkt= are untouched |
+
+* Open questions
+None.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0003-write-the-record-lens-implementation-plan.org][T-0003]] — implementation plan: Write the record/lens implementation plan
+- [[file:../../tickets/T-0007-revise-the-record-lens-implementation-plan-for-typed-records.org][T-0007]] — implementation plan: Revise the record/lens implementation plan for typed records
+- [[file:../../tickets/T-0009-review-the-record-lens-implementation-plan.org][T-0009]] — review code: Review the record/lens implementation plan
+- [[file:../../tickets/T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
+- [[file:../../tickets/T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+- [[file:../../tickets/T-0012-write-the-record-lens-tests.org][T-0012]] — tests: Write the record/lens tests
+- [[file:../../tickets/T-0013-review-the-record-lens-implementation-plan-tickets.org][T-0013]] — review: Review the record/lens implementation plan tickets
+- [[file:../../tickets/T-0014-review-the-record-lens-implementation-plan-against-the-code-laws.org][T-0014]] — review code: Review the record/lens implementation plan against the code laws
+- [[file:../../tickets/T-0016-review-the-record-lens-code.org][T-0016]] — review code: Review the record/lens code
+- [[file:../../tickets/T-0017-fix-the-rendered-lens-docs-split-record-lens-section-and-correct-the-struct-module-path.org][T-0017]] — fix: Fix the rendered lens docs: split record lens section and correct the struct module path
+- [[file:../../tickets/T-0018-fix-the-scribble-chapters-use-parts-and-repair-the-broken-lens-examples.org][T-0018]] — fix: Fix the scribble chapters: use parts and repair the broken lens examples
+# END TICKET LINKS
+
+* Related
+- Spec: [[file:../../design/features/record-lens.org][Record lenses]].
+- [[file:../../research/record-type-performance.org][Research: record type performance]]: the measured basis for the typed-record target. A typed record field read costs 41 times a struct field read, and a typed field update costs 34 times a struct update. The untyped facility costs 1,233 times a struct read and 7,404 times an update. The lens machinery adds under 4 ns on top of either facility.
+- [[file:../../design/decisions/0001-no-contracts.org][0001. No runtime contracts]]: the feature adds no contracts. The record type's own accessors decide what happens on values that are not records of the type.
+- [[file:../../design/decisions/0002-versioning-strategy.org][0002. Versioning strategy]]: the feature only adds, so it ships in a minor release.
+- [[file:../../design/decisions/0003-pure-and-effectful-code.org][0003. Pure and effectful code]]: viewing returns a value, setting returns a new record, and nothing performs an effect.

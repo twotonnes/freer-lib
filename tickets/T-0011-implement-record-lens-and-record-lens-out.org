@@ -1,0 +1,34 @@
+#+TITLE: T-0011 Implement record/lens and record/lens-out
+:PROPERTIES:
+:ID: T-0011
+:STATUS: done
+:TYPE: code
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+lens/record-lens.rkt provides record/lens and record/lens-out over rebellion typed records, re-exported from lens/main.rkt and documented beside the struct lens forms, matching the record/lens test plan. The tests pass.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- deliverable: [[file:../lens/main.rkt][lens/main.rkt]]
+- deliverable: [[file:../lens/record-lens.rkt][lens/record-lens.rkt]]
+- deliverable: [[file:../scribblings/lens/struct.scrbl][scribblings/lens/struct.scrbl]]
+- depends-on: [[file:T-0007-revise-the-record-lens-implementation-plan-for-typed-records.org][T-0007]] — implementation plan: Revise the record/lens implementation plan for typed records
+- depends-on: [[file:T-0009-review-the-record-lens-implementation-plan.org][T-0009]] — review code: Review the record/lens implementation plan
+- depends-on: [[file:T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
+- depends-on: [[file:T-0012-write-the-record-lens-tests.org][T-0012]] — tests: Write the record/lens tests
+- relates-to: [[file:T-0014-review-the-record-lens-implementation-plan-against-the-code-laws.org][T-0014]] — review code: Review the record/lens implementation plan against the code laws
+- relates-to: [[file:T-0016-review-the-record-lens-code.org][T-0016]] — review code: Review the record/lens code
+- required-by: [[file:T-0015-run-the-record-lens-test-suite.org][T-0015]] — test run: Run the record/lens test suite
+- required-by: [[file:T-0016-review-the-record-lens-code.org][T-0016]] — review code: Review the record/lens code
+- related: [[file:T-0012-write-the-record-lens-tests.org][T-0012]] — tests: Write the record/lens tests
+- related: [[file:T-0016-review-the-record-lens-code.org][T-0016]] — review code: Review the record/lens code
+- related: [[file:T-0017-fix-the-rendered-lens-docs-split-record-lens-section-and-correct-the-struct-module-path.org][T-0017]] — fix: Fix the rendered lens docs: split record lens section and correct the struct module path
+# END TICKET LINKS
+
+* Result
+
+* Notes

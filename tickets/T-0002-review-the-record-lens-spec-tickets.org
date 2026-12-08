@@ -1,0 +1,36 @@
+#+TITLE: T-0002 Review the record/lens spec tickets
+:PROPERTIES:
+:ID: T-0002
+:STATUS: done
+:TYPE: review
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+The ticket set for the accepted record-lens spec is consistent: one ticket per pipeline step, links correct, queue in order, ticket check passes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/record-lens.org][spec: Record lenses]]
+# END TICKET LINKS
+
+* Result
+Review set: design/features/record-lens.org (accepted) and T-0001 (spec, done);
+their only dependents are T-0002 (this review).
+- T-0001: still needed; unchanged; no split; no additions.
+- T-0002: still needed; unchanged; no split; no additions.
+Queue: next.org holds only T-0002 (in-progress), which is correct; there is
+nothing else ready.
+Ticket set: the next pipeline step is an implementation-plan ticket for
+implementation-plan/features/record-lens.org (executor-big,
+implementation-plan-writing) that depends on T-0001 and is created without
+--next. The set needs that ticket added; it needs no splitting and no other
+additions. Not created here, as instructed.
+Risks: the spec's "Related" section links implementation-plan and test-plan
+documents that do not exist yet; they are plain file links, not ticket links,
+and fall outside ticket check. The dependency of the plan ticket on T-0001 is
+satisfied, so it will be ready on creation.
+ticket sync: 0 files changed. ticket check: OK, 2 ticket(s).
+
+* Notes

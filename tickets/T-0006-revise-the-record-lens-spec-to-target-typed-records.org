@@ -1,0 +1,27 @@
+#+TITLE: T-0006 Revise the record/lens spec to target typed records
+:PROPERTIES:
+:ID: T-0006
+:STATUS: done
+:TYPE: spec
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+design/features/record-lens.org revised so the feature wraps rebellion typed records (define-record-type) only: record/lens defines the record type and one lens per field, record/lens-out exports the type and its lenses. STATUS back to draft for user acceptance; research recommendation S1 from T-0004 is followed.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/record-lens.org][spec: Record lenses]]
+- input: [[file:../research/record-type-performance.org][research: Record type performance: rebellion records versus Racket structs]]
+- deliverable: [[file:../design/features/record-lens.org][spec: Record lenses]]
+- depends-on: [[file:T-0001-write-the-record-lens-spec.org][T-0001]] — spec: Write the record/lens spec
+- depends-on: [[file:T-0004-explore-performance-of-rebellion-record-types-versus-structs.org][T-0004]] — research: Explore performance of rebellion record types versus structs
+- required-by: [[file:T-0007-revise-the-record-lens-implementation-plan-for-typed-records.org][T-0007]] — implementation plan: Revise the record/lens implementation plan for typed records
+- required-by: [[file:T-0008-review-the-record-lens-spec-tickets-after-the-typed-record-revision.org][T-0008]] — review: Review the record/lens spec tickets after the typed-record revision
+# END TICKET LINKS
+
+* Result
+Spec revised in place to target rebellion typed records only; STATUS back to draft for re-acceptance. record/lens declares a record name and field names (rebellion syntax, `(record/lens person (name age))`), defines the record type with the bindings define-record-type gives, plus one lens per field (person->name). Get = field accessor; set = rebuild through the keyword constructor; all three lens laws hold for every value of the type (the old missing-field shortcut is gone). record/lens-out exports the record-out bindings plus the lenses. define-record-type options are out of scope. Decided item 1 records the untyped exclusion with the research numbers and their limits. Nine checkable ACs, each mapped to a requirement; decisions 0001/0002/0003 accurate; minor release unchanged. Verified rebellion's define-record-type and record-out semantics against the installed package. Awaiting user acceptance.
+
+* Notes

@@ -1,0 +1,29 @@
+#+TITLE: T-0004 Explore performance of rebellion record types versus structs
+:PROPERTIES:
+:ID: T-0004
+:STATUS: done
+:TYPE: research
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+A research document in research/ that answers, with measured evidence: how rebellion typed records (define-record-type) and untyped records (record) perform for construction, field access, field update, and keyword construction, compared with racket structs; whether the record/lens abstraction adds cost over plain structs; and a recommendation on which record facility record/lens should target given performance.
+
+* Links
+# BEGIN TICKET LINKS
+- deliverable: [[file:../research/record-type-performance.org][research: Record type performance: rebellion records versus Racket structs]]
+- required-by: [[file:T-0006-revise-the-record-lens-spec-to-target-typed-records.org][T-0006]] — spec: Revise the record/lens spec to target typed records
+# END TICKET LINKS
+
+* Result
+Research written at research/record-type-performance.org (STATUS final) and listed in research/index.org. Measured on Racket 9.3 CS, 15 reps, medians, 1-3 fields:
+- Read: struct 3.4 ns / typed record 137 ns (41x) / untyped record-ref 4,182 ns (1,233x, 3.1 KB per call).
+- Predicate: struct 2.6 ns / typed 375 ns (142x) / untyped 258 ns.
+- Construct: struct 7.6 ns / typed record 60 ns (8x) / untyped record 1,696 ns (223x).
+- Update: struct-copy 5.7 ns / typed 196 ns (34x) / untyped record-merge2 42,276 ns (7,404x).
+- Lens machinery adds under 4 ns on any facility. Keyword order and field count are near-noise. Per-type compile cost is negligible.
+Root cause: rebellion's descriptor modules export higher-order result contracts, so every accessor and predicate is chaperone-wrapped (~100 ns / 240 B per call on CS). A contract-free copy of the tuple path runs 44-64 ns vs rebellion's 121-187 ns. Recommendation: record/lens targets typed records only (S1). Risks: one machine, untyped code; Typed Racket and Racket BC untested; GC bytes not visible in wall time; filing the contract finding upstream is an open question.
+
+* Notes
+Research ticket needs no acceptance. The recommendation informs the spec revision; the spec (design/features/record-lens.org) and plan (implementation-plan/features/record-lens.org) are still the untyped-only versions and must be revised to target typed records.

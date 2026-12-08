@@ -1,0 +1,9 @@
+raw accessor, no ctor name: chaperone? #f
+raw accessor, with ctor name: chaperone? #f
+struct-accessor-procedure? generic (no name): #t
+struct-accessor-procedure? generic (with ctor name): #t
+struct-accessor-procedure? direct struct accessor (s2-b): #t
+object-name g1: gen1-ref, object-name g2: gen2-ref
+skip
+descriptor accessor, no ctor name: 50.86 ns/op, 64.06 B/op
+descriptor accessor, with ctor name: 49.41 ns/op, 64.06 B/op

@@ -6,15 +6,20 @@
              freer-lib))
 
 @(define lens-eval (make-base-eval))
-@interaction-eval[#:eval lens-eval (require freer-lib)]
+@interaction-eval[#:eval lens-eval (require freer-lib racket/list)]
 
-@section{Core Lens}
+@title{Core Lens}
 
 @defmodule[freer-lib/lens/lens]
 
 This module provides the core lens abstraction — a composable pair of @emph{get}
 and @emph{set} functions that enables focused, immutable access into nested
 data structures.
+
+A lens focuses on @emph{first} and @emph{second} elements through the
+@racket[first] and @racket[second] procedures from @racketmodname[racket/list],
+and each lens value is applied with @racket[view-l], @racket[set-l], or
+@racket[over-l].
 
 @defstruct[lens ([get procedure?] [set procedure?]) #:transparent]{
   A first-class lens value pairing a getter and a setter.
@@ -30,6 +35,9 @@ data structures.
     (define first-lens
       (lens first
             (lambda (new-v lst) (list-set lst 0 new-v))))
+    (define second-lens
+      (lens second
+            (lambda (new-v lst) (list-set lst 1 new-v))))
     first-lens
   ]
 }
@@ -38,6 +46,9 @@ data structures.
   Extracts the focused value from @racket[structure] using the lens @racket[l].
 
   @examples[#:eval lens-eval
+    (define first-lens
+      (lens first
+            (lambda (new-v lst) (list-set lst 0 new-v))))
     (view-l first-lens '(10 20 30))
   ]
 }
@@ -46,16 +57,22 @@ data structures.
   Returns a new structure with the focused position updated to @racket[new-value].
 
   @examples[#:eval lens-eval
+    (define first-lens
+      (lens first
+            (lambda (new-v lst) (list-set lst 0 new-v))))
     (set-l first-lens 99 '(10 20 30))
   ]
 }
 
 @defform[(set-l* structure [l new-v] ...)]{
-  A syntactic shorthand for chaining multiple @racket[set] operations on a single
+  A syntactic shorthand for chaining multiple set operations on a single
   @racket[structure]. Each @racket[[l new-v]] clause is applied left-to-right.
   Returns @racket[structure] unchanged when no clauses are provided.
 
   @examples[#:eval lens-eval
+    (define first-lens
+      (lens first
+            (lambda (new-v lst) (list-set lst 0 new-v))))
     (define second-lens
       (lens second
             (lambda (new-v lst) (list-set lst 1 new-v))))
@@ -72,22 +89,32 @@ data structures.
   @racket[(set-l l (update-fn (view-l l structure)) structure)].
 
   @examples[#:eval lens-eval
+    (define first-lens
+      (lens first
+            (lambda (new-v lst) (list-set lst 0 new-v))))
     (over-l first-lens add1 '(10 20 30))
   ]
 }
 
 @defform[(lens-compose l1 l2 ...)]{
-  Composes two or more lenses left-to-right, where @racket[l1] focuses @emph{inside}
-  the target of @racket[l2]. The resulting lens focuses on the value that @racket[l1]
-  would see after @racket[l2] has zoomed in.
+  Composes two or more lenses left-to-right, where @racket[l1] focuses on the
+  value that @racket[l2] reaches, and the chain applies @racket[l2] first. The
+  first lens is the innermost, the last lens is the outermost.
 
   @examples[#:eval lens-eval
-    (define nested '((1 2) (3 4)))
+    (define first-lens
+      (lens first
+            (lambda (new-v lst) (list-set lst 0 new-v))))
+    (define second-lens
+      (lens second
+            (lambda (new-v lst) (list-set lst 1 new-v))))
 
-    (define inner-first-of-second
+    (define nested '((1 2) (3 4 5)))
+
+    (define first-of-second
       (lens-compose first-lens second-lens))
 
-    (view-l inner-first-of-second nested)
-    (set-l  inner-first-of-second 99 nested)
+    (view-l first-of-second nested)
+    (set-l first-of-second 99 nested)
   ]
 }

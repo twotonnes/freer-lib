@@ -1,0 +1,35 @@
+#+TITLE: T-0015 Run the record/lens test suite
+:PROPERTIES:
+:ID: T-0015
+:STATUS: in-progress
+:TYPE: test-run
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+The repo's full test suite runs once for record/lens: a summary, the full output on failure, and the feature's manual-check checklist from test-plan/features/record-lens.org, reported in the ticket Result. FAILEDTESTS.md is written on failure. It never edits code or tests; a failure is reported to the orchestrator for fix tickets.
+
+* Links
+# BEGIN TICKET LINKS
+- depends-on: [[file:T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
+- depends-on: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+- depends-on: [[file:T-0016-review-the-record-lens-code.org][T-0016]] — review code: Review the record/lens code
+# END TICKET LINKS
+
+* Result
+The full suite ran once on 2026-12-08 through the test-running skill's script (=make -s test= at the repo root).
+
+- Status: PASS
+- Checks passed: 493
+- Checks failed: 0
+
+=FAILEDTESTS.md= was not written (it is written only on failure). No code or tests were edited.
+
+Manual-check checklist from [[file:../test-plan/features/record-lens.org][the test plan]]. A human runs these and records the results before the feature is done; the automated suite passing is not the end of the testing phase.
+
+- [ ] AC-8, re-export: =lens/main.rkt= exports the record lens forms beside the struct lens forms. A test module inside =lens/main.rkt= cannot require =main.rkt= itself, and the spec states this criterion by inspection. Steps: open =lens/main.rkt=. Confirm that ="record-lens.rkt"= is in the require list beside ="struct-lens.rkt"= and that =(all-from-out "record-lens.rkt")= is in the provide list beside the struct-lens line (lens/main.rkt:3-11).
+- [ ] AC-8, documentation: =scribblings/lens/record.scrbl= documents =record/lens= and =record/lens-out= in their own "Record Lenses" section (it was moved out of =struct.scrbl= by T-0017/T-0018 so Scribble names the sections), included from =scribblings/lens/overview.scrbl= after the struct lens section. Documentation text is not observable from the test suite. Steps: open =scribblings/lens/record.scrbl= and =scribblings/lens/struct.scrbl=. Confirm that the record forms have their own section with one =@defmodule[freer-lib/lens/record-lens]= block, and that =struct.scrbl= documents only the struct forms.
+- [ ] AC-9, untouched files: =lens/struct-lens.rkt= and =lens/lens.rkt= are untouched by the feature. Their behaviour is pinned by their own tests passing unchanged (=make test=, in Coverage). The untouched-files part is structural. Steps: inspect the feature's changes, for example =git status= and =git diff=. Confirm that =lens/struct-lens.rkt= and =lens/lens.rkt= have no modification, and that their =(module+ test)= blocks are unchanged.
+
+* Notes

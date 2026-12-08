@@ -1,0 +1,37 @@
+#+TITLE: T-0014 Review the record/lens implementation plan against the code laws
+:PROPERTIES:
+:ID: T-0014
+:STATUS: done
+:TYPE: review-code
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+implementation-plan/features/record-lens.org is reviewed against the code laws and the semantic check: simplicity over complexity, consistency over inconsistency, few over many, one meaning per name, names in the neighbours' words, and shapes that follow their meaning. The reviewer fixes the plan's wording itself and reports anything that would change the plan's meaning or the spec. ticket check passes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- related: [[file:T-0009-review-the-record-lens-implementation-plan.org][T-0009]] — review code: Review the record/lens implementation plan
+- related: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+# END TICKET LINKS
+
+* Result
+Reviewed the accepted plan implementation-plan/features/record-lens.org against the code laws and the semantic check, cross-checking its rebellion citations against the installed source (definition-macro.rkt:36-37,73-89,91-109,132-138; type/record/binding.rkt:44-53,91-129,107; type/private/naming.rkt:55-56; type/record/private/provide-transformer.rkt:16-27,20) and its neighbours lens/struct-lens.rkt, lens/lens.rkt, lens/main.rkt, scribblings/lens/struct.scrbl.
+
+Wording fixed in the plan, meaning unchanged:
+- Requires for the new module split into run-time and for-syntax, dropping the undefined "At phase 1" phrasing; rebellion/type/record/binding and the other compile-time modules are now stated as for-syntax requires.
+- "mirrors ... instead of generalizing it" became "follows the shape ... without sharing its code"; the coverage table now names the shared format-id naming rule instead of calling it a mirror.
+- "The type's bindings are rebellion's own export list" became "The type's export list is rebellion's own" (Summary and the provide bullet), so "bindings" stops doing a second job.
+- Setter paragraph reflowed; noted that define-record-setter passes fields in record-id order (rebellion sorts by field name), which the inlined rebuild must match.
+- Ambiguous "the form" replaced by define-record-type (twice); bare binding.rkt:107 qualified as type/record/binding.rkt:107.
+- Pseudocode: rec renamed instance (the names the struct lens and rebellion use); "accessors" became "field accessors"; the expansion comment reflowed.
+
+Reported, not changed because it would change meaning or the spec:
+- The spec (requirement 1, AC-1) and the plan paraphrase the exported set as "bindings"; the reviewer kept that where it paraphrases the spec. Changing it to "export list" needs the spec to change first.
+- A field-order note was added to the setter paragraph; the plan's "no algorithms" rule tolerates it, but it can be dropped if not wanted.
+
+ticket sync: 0 files changed. ticket check: OK, 16 tickets.
+
+* Notes

@@ -1,0 +1,2 @@
+my copy accessor: 58.89 ns/op, 64.07 B/op
+rebellion tuple accessor: 186.93 ns/op, 240.14 B/op

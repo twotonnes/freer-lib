@@ -15,6 +15,9 @@ pipeline. The historical designs stay in
 * Contents
 - [[file:features/][Features]]: one implementation plan per feature.
 - [[file:templates/][Templates]]: the template for a new implementation plan.
+- [[file:features/record-lens.org][Record lenses]]: one lens per field of a
+  rebellion typed record, plus a provide form that exports the record type and
+  its lenses.
 
 * Conventions
 ** Status

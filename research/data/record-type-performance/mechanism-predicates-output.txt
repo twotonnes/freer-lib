@@ -1,0 +1,5 @@
+tr2? chaperone? #t
+record-descriptor-predicate result chaperone? #t
+record? chaperone? #t
+struct predicate (s2?): 6.35 ns/op, 0.01 B/op
+typed record predicate (tr2?): 480.50 ns/op, 848.76 B/op

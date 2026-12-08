@@ -1,0 +1,20 @@
+#+TITLE: T-0005 Benchmark rebellion records against racket structs
+:PROPERTIES:
+:ID: T-0005
+:STATUS: canceled
+:TYPE: research
+:DATE: 2026-12-08
+:END:
+:CANCELED: Merged into T-0004; a single research ticket covers the exploration and the benchmark
+:FEATURE: record-lens
+
+* Outcome
+A benchmark script and measured numbers comparing struct field access, typed record access, untyped record-ref, and construction/fupdate costs, reported to the research ticket T-0004.
+
+* Links
+# BEGIN TICKET LINKS
+# END TICKET LINKS
+
+* Result
+
+* Notes

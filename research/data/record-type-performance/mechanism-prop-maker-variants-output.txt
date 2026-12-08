@@ -1,0 +1,6 @@
+variant 0: 60.98 ns/op, 64.07 B/op
+variant 1: 56.56 ns/op, 64.07 B/op
+variant 2: 54.14 ns/op, 64.13 B/op
+variant 3: 54.30 ns/op, 64.07 B/op
+variant 4: 52.33 ns/op, 64.07 B/op
+rebellion: 144.09 ns/op, 240.14 B/op

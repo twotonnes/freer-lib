@@ -1,0 +1,45 @@
+#+TITLE: T-0018 Fix the scribble chapters: use parts and repair the broken lens examples
+:PROPERTIES:
+:ID: T-0018
+:STATUS: done
+:TYPE: fix
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+Every top-level chapter renders as an @part (no ??? headings anywhere), the Lenses chapter's sections are numbered without empty parents, every example in scribblings/lens/ evaluates without an RktErr in the rendered HTML, and make docs builds to docs/ with no undefined-tag warnings.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- deliverable: [[file:../scribblings/lens/common.scrbl][scribblings/lens/common.scrbl]]
+- deliverable: [[file:../scribblings/lens/core.scrbl][scribblings/lens/core.scrbl]]
+- deliverable: [[file:../scribblings/lens/record.scrbl][scribblings/lens/record.scrbl]]
+- deliverable: [[file:../scribblings/lens/struct.scrbl][scribblings/lens/struct.scrbl]]
+- deliverable: [[file:../scribblings/manual.scrbl][scribblings/manual.scrbl]]
+- relates-to: [[file:T-0017-fix-the-rendered-lens-docs-split-record-lens-section-and-correct-the-struct-module-path.org][T-0017]] — fix: Fix the rendered lens docs: split record lens section and correct the struct module path
+# END TICKET LINKS
+
+* Result
+
+- Headings: the Lenses doc files (core, common, struct, record) began with
+  =@section= but are =@include-section='d from =lens/overview.scrbl=, so
+  Scribble wrapped each in an untitled section: =6.1 ???= .. =6.4 ???=.
+  Fixed by changing their top heading to =@title=, the part-level combinator
+  in an included doc. ="@part"=/="@chapter"= are unbound in this Scribble
+  (9.3), so =@title= is the fix; the manual's own =@title{Algebraic Effects}=
+  is unchanged. Headings now render =6=, =6.1=-=6.4= with named parents.
+- Examples: each =@examples= block is a fresh eval, so lenses defined in one
+  block were undefined in the next. Made each example self-contained; renamed
+  example lenses that shadowed struct accessors (=point-x=, =point-y= →
+  =x-lens=, =y-lens=); fixed the =lens-compose= order to
+  =(lens-compose team->lead person->name)=; rewrote both lens-out examples as
+  =racket/base= modules with an explicit =require= and =(submod 'persons)= /
+  =(submod 'employees)= instead of a bare =freer-lib/= module language and a
+  relative submodule path. No =.rkt= file touched.
+- Verification: =raco make= exit 0; =raco scribble --htmls +m= exit 0, empty
+  stderr, 0 warnings; all 7 generated HTML files have 0 =???= and 0 =RktErr=.
+  Build output removed; =git status= unchanged apart from the four doc files.
+- ticket check: OK: 18 ticket(s).
+* Notes

@@ -8,7 +8,7 @@
 @(define sl-eval (make-base-eval))
 @interaction-eval[#:eval sl-eval (require freer-lib)]
 
-@section{Struct Lenses}
+@title{Struct Lenses}
 
 @defmodule[freer-lib/lens/struct-lens]
 
@@ -40,7 +40,7 @@ with all its generated lenses.
 
     (define t (team alice))
 
-    (define team-lead-name (lens-compose person->name team->lead))
+    (define team-lead-name (lens-compose team->lead person->name))
 
     (view-l team-lead-name t)
     (set-l  team-lead-name "Bob" t)
@@ -53,11 +53,12 @@ with all its generated lenses.
   struct type.
 
   @examples[#:eval sl-eval
-    (module persons freer-lib/struct-lens
+    (module persons racket/base
+      (require freer-lib/lens/struct-lens)
       (provide (struct/lens-out person))
       (struct/lens person (name age) #:transparent))
 
-    (require (submod "." persons))
+    (require (submod 'persons))
 
     (view-l person->age (person "Carol" 25))
   ]

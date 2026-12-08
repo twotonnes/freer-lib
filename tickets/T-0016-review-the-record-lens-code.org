@@ -1,0 +1,38 @@
+#+TITLE: T-0016 Review the record/lens code
+:PROPERTIES:
+:ID: T-0016
+:STATUS: done
+:TYPE: review-code
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+A review of the record/lens code change against the code-review laws and the semantic check, reported in the ticket Result: lens/record-lens.rkt, the lens/main.rkt re-export, and the struct.scrbl section reviewed after the code lands. No edit to a generated region; findings reported to the orchestrator. ticket check passes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- depends-on: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+- relates-to: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+- required-by: [[file:T-0015-run-the-record-lens-test-suite.org][T-0015]] — test run: Run the record/lens test suite
+- related: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+# END TICKET LINKS
+
+* Result
+
+- Fixed: the =record/lens= compose example in =scribblings/lens/struct.scrbl=
+  called =(lens-compose employee->name crew->lead)=, the reverse of the order
+  =lens-compose= composes; the example raised a contract violation. It is now
+  =(lens-compose crew->lead employee->name)= and evaluates to =&quot;Bob&quot;=.
+- Left as-is: =lens/record-lens.rkt= is the smallest form the task allows. The
+  field sorting and keyword derivation in =record/lens= mirror rebellion's own
+  =record-fields= class, but that class is private (not exported by
+  =rebellion/type/record/private/definition-macro=), so it cannot be reused;
+  the sorting is required to match the constructor order.
+- Out of scope finding for the user: the pre-existing =struct/lens= compose
+  example in the same file has the same reversed =lens-compose= order and
+  raises under =make docs=. AC-9 keeps =struct-lens= untouched; it needs its
+  own ticket.
+- ticket check: OK: 16 ticket(s).
+

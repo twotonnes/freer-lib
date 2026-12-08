@@ -1,0 +1,22 @@
+#+TITLE: T-0001 Write the record/lens spec
+:PROPERTIES:
+:ID: T-0001
+:STATUS: done
+:TYPE: spec
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+An accepted spec for a record/lens feature that works like struct/lens for rebellion records: a record/lens form that defines a lens per keyword field plus a provide form, with the lenses satisfying the lens laws. Checked by the user accepting design/features/record-lens.org.
+
+* Links
+# BEGIN TICKET LINKS
+- deliverable: [[file:../design/features/record-lens.org][spec: Record lenses]]
+- required-by: [[file:T-0003-write-the-record-lens-implementation-plan.org][T-0003]] — implementation plan: Write the record/lens implementation plan
+- required-by: [[file:T-0006-revise-the-record-lens-spec-to-target-typed-records.org][T-0006]] — spec: Revise the record/lens spec to target typed records
+# END TICKET LINKS
+
+* Result
+
+* Notes

@@ -1,0 +1,32 @@
+#+TITLE: T-0010 Create the record/lens test plan
+:PROPERTIES:
+:ID: T-0010
+:STATUS: done
+:TYPE: test-plan
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+A test plan at test-plan/features/record-lens.org covering every acceptance criterion of the accepted typed-record spec (record/lens and record/lens-out over rebellion typed records), kept with the other test plans. Exists in the repo; ticket check passes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/record-lens.org][spec: Record lenses]]
+- input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- deliverable: [[file:../test-plan/features/record-lens.org][test plan: Record lenses: test plan]]
+- depends-on: [[file:T-0007-revise-the-record-lens-implementation-plan-for-typed-records.org][T-0007]] — implementation plan: Revise the record/lens implementation plan for typed records
+- relates-to: [[file:T-0008-review-the-record-lens-spec-tickets-after-the-typed-record-revision.org][T-0008]] — review: Review the record/lens spec tickets after the typed-record revision
+- required-by: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+- required-by: [[file:T-0012-write-the-record-lens-tests.org][T-0012]] — tests: Write the record/lens tests
+- required-by: [[file:T-0015-run-the-record-lens-test-suite.org][T-0015]] — test run: Run the record/lens test suite
+# END TICKET LINKS
+
+* Result
+test-plan/features/record-lens.org written and listed in test-plan/index.org: 9 automated cases plus 3 manual checks.
+AC coverage: AC-1 by case 1 (rebellion's constructor, predicate, accessors, match pattern, descriptor) and the lens identifiers used by cases 2-8; AC-2 by the identifiers themselves; AC-3 by case 2 (view); AC-4 by case 3 (set, same type, other field kept, original unchanged); AC-5 by cases 4-6, one per lens law; AC-6 by case 2 (view-l), 3 (set-l), 7 (over-l), 8 (lens-compose on a nested record); AC-7 by case 9, a provider submodule in lens/main.rkt; AC-8 by manual checks 1-2; AC-9 by manual check 3 plus make test on the unchanged struct-lens and lens tests.
+Manual checks (for T-0015): (1) lens/main.rkt re-exports record-lens.rkt beside the struct-lens lines; (2) scribblings/lens/struct.scrbl section "Struct and Record Lenses" with the second @defmodule block; (3) lens/struct-lens.rkt and lens/lens.rkt untouched.
+Scoped out deliberately: wrong arguments, foreign values, performance.
+Filed STATUS: draft, as test plans take no acceptance.
+
+* Notes

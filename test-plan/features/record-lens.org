@@ -1,0 +1,75 @@
+:PROPERTIES:
+:STATUS: draft
+:DATE: 2026-12-08
+:SPEC: ../../design/features/record-lens.org
+:IMPLEMENTATION_PLAN: ../../implementation-plan/features/record-lens.org
+:END:
+#+TITLE: Record lenses: test plan
+
+Tests for the =record/lens= form (a rebellion typed record definition plus one lens per field) and the =record/lens-out= provide form. The plan has 9 cases: cases 1-8 in the =(module+ test)= block of =lens/record-lens.rkt=, next to the forms, and case 9 in the =(module+ test)= block of =lens/main.rkt=. The provide form needs a separate module that requires =record-lens.rkt=, and a module inside =record-lens.rkt= would cycle (lens/main.rkt:14-15). Specification: [[file:../../design/features/record-lens.org][record lens spec]], implementation plan: [[file:../../implementation-plan/features/record-lens.org][record lens implementation plan]].
+
+* Fixture
+
+Defined once in the =(module+ test)= block of =lens/record-lens.rkt=:
+
+- =(record/lens person (name age))= — the primary record. Two fields, so a set must keep the other field and the form must create two lenses.
+- =(record/lens team (leader))= — a one-field record whose field holds a person, for the compose case.
+- =alice= is =(person #:name "Alice" #:age 30)=.
+
+The match check in case 1 needs =racket/match=. The descriptor checks in cases 1 and 9 need =record-descriptor?= from =rebellion/type/record/descriptor=. Case 9's provider module defines =pair3= with fields =left= and =right=, mirroring the =pair2= struct of the =struct/lens-out= test (lens/main.rkt:19-22).
+
+* Cases
+** record/lens (lens/record-lens.rkt)
+1. record/lens: should define the record type with rebellion's bindings when the form declares a name and fields. Given the fixture. When the constructor is called with the keywords =#:name= and =#:age=, and the other bindings are used. Then =(person-name (person #:name "Alice" #:age 30))= is "Alice" and =(person-age alice)= is 30 (constructor, one accessor per field); =(person? alice)= is true (predicate); =(match alice [(person #:age a) a])= is 30 (match pattern); =(record-descriptor? descriptor:person)= is true (descriptor).
+2. view-l: should return the field's stored value when a field lens views a record of the type. Given alice. When =(view-l person->name alice)= and =(view-l person->age alice)=. Then "Alice" and 30.
+3. set-l: should return a new record of the same type with the field replaced and the original unchanged when a field lens sets a value. Given alice. When =(define updated (set-l person->age 31 alice))=. Then =(person? updated)= is true; =updated= is =(person #:name "Alice" #:age 31)=; =(person-name updated)= is "Alice" (every other field keeps its value); =alice= is still =(person #:name "Alice" #:age 30)=.
+4. view-l: should return the value that was set when a field is viewed after setting. Given alice. When =(view-l person->age (set-l person->age 31 alice))=. Then 31.
+5. set-l: should leave the record equal to itself when a field is set to the value just viewed. Given alice. When =(set-l person->name (view-l person->name alice) alice)=. Then the result is =(person #:name "Alice" #:age 30)=, =equal?= to alice.
+6. set-l: should keep only the later value when a field is set twice. Given alice. When =(set-l person->age 32 (set-l person->age 31 alice))=. Then the result is =(person #:name "Alice" #:age 32)=, =equal?= to =(set-l person->age 32 alice)=.
+7. over-l: should apply the function to the field's value when a field lens updates through a function. Given alice. When =(over-l person->age add1 alice)=. Then =(person #:name "Alice" #:age 31)=.
+8. lens-compose: should view and set a nested field when a record lens is composed with another record lens. Given =squad= is =(team #:leader alice)= and =leader-name= is =(lens-compose team->leader person->name)=. When =(view-l leader-name squad)= and =(set-l leader-name "Bob" squad)=. Then "Alice", and =(team #:leader (person #:name "Bob" #:age 30))=.
+
+** record/lens-out (lens/main.rkt)
+9. record/lens-out: should give a requiring module the record type's bindings and every field lens when the provide form exports a record. Given a provider submodule in the shape of the =struct/lens-out= test (lens/main.rkt:19-24): it requires =record-lens.rkt=, runs =(record/lens pair3 (left right))= and provides =(record/lens-out pair3)=, and the test block requires the submodule. When the requiring module uses what was provided. Then =(pair3? (pair3 #:left 1 #:right 2))= is true (the record type and its constructor); =(pair3-left (pair3 #:left 1 #:right 2))= is 1 (the field accessors); =(record-descriptor? descriptor:pair3)= is true (the descriptor); =(view-l pair3->right (pair3 #:left 1 #:right 2))= is 2 and =(set-l pair3->left 9 (pair3 #:left 1 #:right 2))= is =(pair3 #:left 9 #:right 2)= (every field lens).
+
+* Coverage
+| Spec item                                                             | Cases / check                                                                                                    |
+|-----------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------|
+| AC-1: the type defined as rebellion's form defines it, one lens per field | 1 (constructor, predicate, accessors, match pattern, descriptor), and the lens identifiers =person->name= and =person->age=, used by cases 2-8, pin one lens per field |
+| AC-2: the lens named =person->name=                                    | cases 2-8, which use the identifiers (a wrong name does not compile in the test module)                           |
+| AC-3: viewing returns the stored value                                 | 2                                                                                                                |
+| AC-4: setting gives a new record of the same type, the original unchanged | 3                                                                                                                |
+| AC-5: the three lens laws                                              | 4, 5, 6                                                                                                          |
+| AC-6: viewing, setting, over and compose with the existing operations  | 2 (view), 3 (set), 7 (over), 8 (compose)                                                                          |
+| AC-7: the provide form gives the requiring module the type, its constructor, predicate, accessors, descriptor and every lens | 9 |
+| AC-8: the forms beside the struct lens forms, the same doc section, by inspection | manual checks 1 and 2                                                                             |
+| AC-9: the struct lens forms and the lens operations unchanged, their tests pass | manual check 3, and =make test= runs their unchanged tests                                             |
+
+* Manual Checks
+- AC-8, re-export: =lens/main.rkt= exports the record lens forms beside the struct lens forms. A test module inside =lens/main.rkt= cannot require =main.rkt= itself, and the spec states this criterion by inspection. Steps: open =lens/main.rkt=. Confirm that ="record-lens.rkt"= is in the require list beside ="struct-lens.rkt"= and that =(all-from-out "record-lens.rkt")= is in the provide list beside the struct-lens line (lens/main.rkt:3-11).
+- AC-8, documentation: =scribblings/lens/struct.scrbl= documents =record/lens= and =record/lens-out= in the same section as the struct lens forms. Documentation text is not observable from the test suite. Steps: open =scribblings/lens/struct.scrbl=. Confirm that the section title is "Struct and Record Lenses" (widened from "Struct Lenses", struct.scrbl:11) and that the section documents both forms, with a second =@defmodule[freer-lib/lens/record-lens]= block beside the struct one (struct.scrbl:13).
+- AC-9, untouched files: =lens/struct-lens.rkt= and =lens/lens.rkt= are untouched by the feature. Their behaviour is pinned by their own tests passing unchanged (=make test=, in Coverage). The untouched-files part is structural. Steps: inspect the feature's changes, for example =git status= and =git diff=. Confirm that =lens/struct-lens.rkt= and =lens/lens.rkt= have no modification, and that their =(module+ test)= blocks are unchanged.
+
+* Assumptions
+- Rebellion typed records compare by field values: =(equal? (person #:name "Alice" #:age 30) (person #:name "Alice" #:age 30))= is true. The cases write expected records as fresh constructor calls.
+- The lens names are pinned by the identifiers the cases use. A form that names a lens differently does not compile in the test module. No dedicated naming case.
+- The three lens laws run on =alice= only. "For every value of the type" rests on the fixed field set argument (spec decided item 4): the type fixes the fields, so the rebuild reads every other field from the record it is given.
+- Case 9 needs =record-descriptor?= from =rebellion/type/record/descriptor=, and case 1 needs =racket/match=. The test block adds these requires.
+
+* Gaps
+- No automated case names a counter-example for "one lens per field and nothing else" (spec requirement 1): an extra binding has no name to test. The code review (T-0016) checks the expansion.
+- The lens laws are not generated over many values. They run on one record of the type. The every-value claim rests on the fixed field set argument above.
+- No case for wrong arguments, foreign values, or rebellion's own behaviour (keyword order, printing). The spec scopes them out, and the record type's own accessors decide.
+- Performance is not tested. The spec has no performance criterion, and the research measured it.
+
+* Open questions
+None.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
+# END TICKET LINKS
+
+* Related
+- [[file:../../design/features/record-lens.org][Spec]]
+- [[file:../../implementation-plan/features/record-lens.org][Implementation plan]]

@@ -1,0 +1,159 @@
+:PROPERTIES:
+:STATUS: accepted
+:DATE: 2026-12-08
+:END:
+#+TITLE: Record lenses
+
+* Summary
+The struct lens feature defines a struct and one lens per field. This feature does
+the same for rebellion typed records, the record types that rebellion's
+=define-record-type= form defines. The =record/lens= form declares a record name
+and a list of field names, defines that record type, and creates one lens per
+field. Viewing a field lens returns the field's value. Setting it returns a new
+record with that field replaced. The =record/lens-out= provide form exports the
+record type and its lenses together.
+
+* Scope
+** In scope
+- A form that declares a record name and a list of field names, defines the
+  record type, and creates one lens per field.
+- A provide form that exports the record type and every lens the form created.
+- What each field lens does: reading, setting, and the lens laws.
+
+** Out of scope
+- Rebellion's untyped record facility. A typed record is not a record to the
+  untyped operations, and the untyped operations reject it. The feature
+  deliberately does not support the untyped facility. See the decided items for
+  the evidence.
+- The options of rebellion's =define-record-type= form, the =#:predicate-name=
+  style. The form takes a record name and a field list only.
+- Record types defined without the form. The form defines the record type its
+  lenses read, as the struct lens form defines its struct.
+- Values that are not records of the defined type. The lenses add no checks of
+  their own. The record type's own accessors decide what happens.
+- Changes to the struct lens feature or to the lens operations.
+
+* Requirements
+1. The =record/lens= form declares a record name and a list of field names, the
+   way rebellion's =define-record-type= form writes them. Each field has a
+   keyword of the same name: =(record/lens person (name age))= declares the
+   fields =name= and =age=, with the keywords =#:name= and =#:age=. The form
+   defines the record type with the bindings rebellion's form gives it: a
+   constructor that takes one keyword argument per field, a predicate, one
+   accessor per field, a match pattern, and a descriptor. It creates one lens
+   per field and nothing else.
+2. Each field lens is named by joining the record name, an arrow, and the field
+   name, exactly as the struct lens feature names its lenses. A record named
+   =person= with a field =name= gets a lens named =person->name=.
+3. Viewing a field lens on a record of the type returns the value the record
+   holds for that field.
+4. Setting a field lens returns a new record of the same type with that field's
+   value replaced. Every other field keeps its value, and the original record
+   is unchanged.
+5. Each field lens obeys the three lens laws for every value of the type:
+   - Viewing after setting returns the value that was set.
+   - Setting the value just viewed leaves the record equal to itself.
+   - A later set supersedes an earlier one.
+6. Each field lens is an ordinary lens: it works with the existing lens
+   operations for viewing, setting, updating through a function, and composing.
+7. The =record/lens-out= form exports the same bindings as rebellion's record
+   provide form: the record type with its constructor, the predicate, the field
+   accessors, and the descriptor. It also exports every field lens, so a
+   requiring module gets the record type and its lenses in one form.
+8. The two forms are available beside the struct lens forms and are described in
+   the same documentation section.
+
+* Architecture fit
+- One more piece in the lens toolkit, beside the struct lenses. It wraps
+  rebellion's typed record definition and adds lenses to it. The definition
+  itself, the core, and the existing features are untouched.
+- Everything in the feature is pure: viewing returns a value, setting returns a
+  new record, and nothing performs an effect
+  ([[file:../decisions/0003-pure-and-effectful-code.org][decision 0003]]).
+- The feature adds no contracts
+  ([[file:../decisions/0001-no-contracts.org][decision 0001]]). It only adds to
+  the library and breaks nothing, so it ships in a minor release
+  ([[file:../decisions/0002-versioning-strategy.org][decision 0002]]).
+
+* Acceptance criteria
+- [ ] AC-1: After the form declares the fields =name= and =age=, the record type
+  is defined as rebellion's typed record form defines it. The constructor takes
+  the keywords =#:name= and =#:age=, the predicate returns true for the
+  constructed record, each field has an accessor, the type has a match pattern
+  and a descriptor, and exactly one lens exists per field (requirement 1).
+- [ ] AC-2: The field lens for a record named =person= and a field =name= is
+  named =person->name= (requirement 2).
+- [ ] AC-3: Viewing a field lens on a record of the type returns the stored value
+  of that field (requirement 3).
+- [ ] AC-4: Setting a field lens gives a new record of the same type with the
+  field replaced and every other field equal, and the original record is
+  unchanged (requirement 4).
+- [ ] AC-5: The three lens laws hold for every value of the type
+  (requirement 5).
+- [ ] AC-6: Viewing, setting, updating through a function, and composing a field
+  lens all work with the existing lens operations (requirement 6).
+- [ ] AC-7: A module that uses the provide form gives a requiring module the
+  record type, its constructor, predicate, accessors and descriptor, and every
+  field lens (requirement 7).
+- [ ] AC-8: The forms are available beside the struct lens forms and described in
+  the same documentation section, by inspection (requirement 8).
+- [ ] AC-9: The struct lens forms and the existing lens operations keep their
+  behaviour, and their tests pass unchanged (requirement 1).
+
+* Decided
+1. Target: rebellion typed records only. The untyped record facility is
+   deliberately not supported. The user chose this target on the research's
+   recommendation. The
+   [[file:../../research/record-type-performance.org][record type performance
+   research]] measured both facilities against a plain struct. A typed record
+   field read costs 41 times a struct field read, and a typed field update
+   costs 34 times a struct update. The untyped operations cost 1,233 times a
+   struct read and 7,404 times a struct update, about 30 times the typed cost to
+   read and 216 times to update. The lens machinery adds under 4 ns on top of
+   either facility, so the record facility's own cost decides. The numbers come
+   from one machine and one Racket version. The research states the method and
+   its limits.
+2. Naming: record name, arrow, field name. The struct lens convention is
+   unchanged, so both features read the same (=person->name=).
+3. Fields: declared the way rebellion's typed record form writes them, as field
+   names. The keywords come from the field names. =(record/lens person (name
+   age))= gives the keywords =#:name= and =#:age=.
+4. Reading and setting: reading is the field accessor. Setting rebuilds the
+   record through the type's keyword constructor with the one field replaced.
+   The type fixes the field set, so every record of the type has every field,
+   and the three lens laws hold for every value of the type.
+5. Provide form: it exports the record type together with its lenses, mirroring
+   the struct lens provide form, which exports the struct and its lenses
+   together.
+6. Options: none. The form takes a record name and a field list only. The
+   options of rebellion's typed record form rename the type's bindings, and
+   nothing in this library needs a renamed binding. shortcut: a record type
+   that needs renamed bindings gets no lenses from this form. Add option
+   pass-through when a user needs it.
+
+* Open questions
+None.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0001-write-the-record-lens-spec.org][T-0001]] — spec: Write the record/lens spec
+- [[file:../../tickets/T-0002-review-the-record-lens-spec-tickets.org][T-0002]] — review: Review the record/lens spec tickets
+- [[file:../../tickets/T-0003-write-the-record-lens-implementation-plan.org][T-0003]] — implementation plan: Write the record/lens implementation plan
+- [[file:../../tickets/T-0006-revise-the-record-lens-spec-to-target-typed-records.org][T-0006]] — spec: Revise the record/lens spec to target typed records
+- [[file:../../tickets/T-0007-revise-the-record-lens-implementation-plan-for-typed-records.org][T-0007]] — implementation plan: Revise the record/lens implementation plan for typed records
+- [[file:../../tickets/T-0008-review-the-record-lens-spec-tickets-after-the-typed-record-revision.org][T-0008]] — review: Review the record/lens spec tickets after the typed-record revision
+- [[file:../../tickets/T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
+# END TICKET LINKS
+
+* Related
+- [[file:../architecture.org][Architecture]].
+- [[file:../decisions/0003-pure-and-effectful-code.org][0003. Pure and effectful
+  code]], [[file:../decisions/0001-no-contracts.org][0001. No runtime
+  contracts]], [[file:../decisions/0002-versioning-strategy.org][0002.
+  Versioning strategy]].
+- [[file:../../research/record-type-performance.org][Research: record type
+  performance]], the measured evidence for the typed-record target.
+- Implementation plan: [[file:../../implementation-plan/features/record-lens.org][record
+  lenses]], revised after this spec is accepted again.
+- Test plan: [[file:../../test-plan/features/record-lens.org][record lenses]]
+  (template: [[file:../../test-plan/templates/feature.org][test plan template]]).

@@ -10,3 +10,4 @@ approach to focusing on and updating values inside nested data structures.
 @include-section["core.scrbl"]
 @include-section["common.scrbl"]
 @include-section["struct.scrbl"]
+@include-section["record.scrbl"]

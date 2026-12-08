@@ -1,0 +1,6 @@
+rename of chaperone is chaperone? #f
+uninitialized tuple descriptor: chaperone? #f
+its accessor (via internal getter): chaperone? #t
+final tuple accessor: chaperone? #t
+uninitialized struct descriptor: chaperone? #f
+its accessor via exported getter: chaperone? #t

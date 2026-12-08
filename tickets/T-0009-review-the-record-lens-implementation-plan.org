@@ -1,0 +1,85 @@
+#+TITLE: T-0009 Review the record/lens implementation plan
+:PROPERTIES:
+:ID: T-0009
+:STATUS: done
+:TYPE: review-code
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+A review of implementation-plan/features/record-lens.org against its actual direction and the semantic check, reported in the ticket Result: record/lens expands into rebellion define-record-type (constructor, predicate, accessors, match pattern, descriptor) plus one lens per field, reading is the field accessor, setting inlines the keyword-constructor rebuild, record/lens-out is (combine-out (record-out name) lens-name ...), lens/main.rkt re-exports it, and struct.scrbl documents both forms in its section. Flag any place the plan's requirement table, pseudocode, or cited files drift from that direction. No edit to a generated region; findings reported to the orchestrator.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- relates-to: [[file:T-0007-revise-the-record-lens-implementation-plan-for-typed-records.org][T-0007]] — implementation plan: Revise the record/lens implementation plan for typed records
+- relates-to: [[file:T-0008-review-the-record-lens-spec-tickets-after-the-typed-record-revision.org][T-0008]] — review: Review the record/lens spec tickets after the typed-record revision
+- relates-to: [[file:T-0014-review-the-record-lens-implementation-plan-against-the-code-laws.org][T-0014]] — review code: Review the record/lens implementation plan against the code laws
+- required-by: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+# END TICKET LINKS
+
+* Result
+Verdict: no material drift. The accepted plan
+implementation-plan/features/record-lens.org matches the ticket's direction
+throughout: the Summary, the architectural direction, the pseudocode, the
+requirement coverage table (requirements 1-8 and AC-1 through AC-9), and the
+extended-module bullets all state record/lens expands into rebellion's
+define-record-type (keyword constructor, predicate, one accessor per field,
+match pattern, descriptor) plus one lens per field; reading is the field
+accessor; setting inlines the keyword-constructor rebuild; record/lens-out is
+(combine-out (record-out name) lens-name ...); lens/main.rkt re-exports the new
+module; and struct.scrbl documents both forms in its one section.
+
+Citations checked against the installed rebellion source and the repo, and all
+still say what the plan claims: definition-macro.rkt:36-37,73-89,91-109,132-138;
+type/record/binding.rkt:44-53,91-129,107; type/private/naming.rkt:55-56;
+type/record/private/provide-transformer.rkt:16-27,20; lens/lens.rkt:14,23,33-34,70,100;
+lens/struct-lens.rkt:3-5,7-13,15,21,45; lens/main.rkt:3-11,14-15; main.rkt:9;
+info.rkt:6; effects/state-effect.rkt:12,15-16,20; scribblings/lens/struct.scrbl:11.
+The require story was exercised with a scratch copy of the two macros (not the
+repo suite): requiring rebellion/type/record at phase 0 and rebellion/type/record/binding
+for-syntax is enough for record/lens to emit define-record-type and for
+record/lens-out to emit (combine-out (record-out record) ...), so plan lines
+24-33 hold.
+
+Alignments confirmed (no change needed):
+- Requirement 7 / AC-7 export scope is exactly rebellion's record-out
+  (provide-transformer.rkt:22-26): the record name (the constructor),
+  descriptor, predicate, and field accessors. It does not export the match
+  pattern, and neither the plan nor the spec claims it does. Requirement 1 /
+  AC-1 only require the pattern to be defined, which define-record-type does
+  locally (definition-macro.rkt:104-108), and the pseudocode's match at plan
+  line 157 works because the record name is also a prop:match-expander
+  (binding.rkt:57-61). Consistent.
+- Field order: the plan says define-record-setter passes fields in record-id
+  order and rebellion sorts by field name (plan lines 81-83); the source sorts
+  field ids by symbol<? (definition-macro.rkt:32-34) and record-id exposes the
+  sorted list (binding.rkt:117-118). Consistent.
+
+Findings (plan wording, meaning unchanged; the plan is accepted, not edited):
+1. Plan line 93-94 says "The lens names come from rebellion's =record-id=
+   syntax class". record-id supplies fields, field names, and field accessors
+   (binding.rkt:91-129), not the lens name =person->name=. The lens name is
+   produced by the plan's own format-id rule (plan line 172); only the field
+   list is read from record-id. Smallest fix: "The fields come from rebellion's
+   record-id syntax class; the lens names are formed from them by the
+   format-id rule of requirement 2."
+2. Plan line 24-25 calls rebellion/type/record a run-time require "for
+   define-record-type and record-out". Both are compile-time forms, so the
+   sentence describes a phase-0 template source as run time while plan lines
+   27-28 separately name only the syntax-time modules. The scratch check shows
+   a phase-0 require does work, so the code is sound; the wording just mixes
+   the two roles. Smallest fix: state that rebellion/type/record is required
+   at phase 0 as the source of the macro templates.
+3. Minor: plan lines 40-43 justify not sharing code partly as "would put AC-9
+   at risk". AC-9 concerns the struct forms keeping their behaviour; not
+   sharing code is unrelated to that risk. Optional; the real reason (the spec
+   keeps the struct feature out of scope) is already stated on the same lines.
+
+Nothing here changes the ticket's expected direction; item 1 is the one worth
+fixing before implementation.
+
+No test suite was run. Ticket left in-progress.
+
+* Notes

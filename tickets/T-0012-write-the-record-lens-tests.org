@@ -1,0 +1,23 @@
+#+TITLE: T-0012 Write the record/lens tests
+:PROPERTIES:
+:ID: T-0012
+:STATUS: done
+:TYPE: tests
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+Tests for record/lens and record/lens-out in module+ test inside lens/record-lens.rkt and lens/main.rkt, covering the record/lens test plan. The tests are written before or with the code and pass once the code lands.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+- depends-on: [[file:T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
+- relates-to: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+- required-by: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
+# END TICKET LINKS
+
+* Result
+
+* Notes

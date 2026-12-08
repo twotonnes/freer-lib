@@ -1,0 +1,33 @@
+#+TITLE: T-0013 Review the record/lens implementation plan tickets
+:PROPERTIES:
+:ID: T-0013
+:STATUS: done
+:TYPE: review
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+The ticket set for the accepted record/lens implementation plan is reviewed: for every ticket in the review set, answer whether it is still needed, needs changing, needs splitting, and whether more tickets should be added. ticket check passes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
+# END TICKET LINKS
+
+* Result
+Reviewed implementation-plan/features/record-lens.org (accepted, typed-record direction) and every ticket on it: T-0003 (canceled), T-0007 (done, delivering the plan), and the pipeline T-0009, T-0010, T-0011, T-0012, T-0014, plus the previously missing test-run and code-review tickets. Per-ticket answers:
+- T-0003: not needed, canceled (untyped plan superseded by T-0007); leave canceled.
+- T-0007: still needed (done, delivers the accepted plan); no change; no split.
+- T-0009 (review-code, plan): still needed; changed — outcome now names the plan's actual direction (record/lens expands into rebellion define-record-type plus one lens per field, read is the field accessor, set inlines the keyword-constructor rebuild, record/lens-out is (combine-out (record-out name) lens-name ...), lens/main.rkt re-export, struct.scrbl section) and its job (flag drift in the requirement table, pseudocode, and cited files). Relates to T-0014. No split.
+- T-0014 (review-code, laws): still needed, distinct from T-0009 (it checks the plan's wording against the code laws and fixes it); no change; no split.
+- T-0010 (test-plan): still needed; changed from "revised typed-record spec, for the 2026-12-08 revision" to the accepted typed-record spec, which is what the repo now holds; no split.
+- T-0012 (tests): still needed; no change (outcome and dependency on T-0010 already match the plan); no split.
+- T-0011 (code): still needed; changed — added the plan's other deliverables lens/main.rkt and scribblings/lens/struct.scrbl (only lens/record-lens.rkt was listed, so `done` would have missed the re-export and the doc section); added relates-to T-0016 and T-0014. No split.
+- T-0013 this review: still needed; no change; no split.
+Created:
+- T-0015 test-run "Run the record/lens test suite", depends on T-0010, T-0011, and T-0016. It cannot link its input test-plan/features/record-lens.org yet because that deliverable does not exist; the T-0010 dependency covers it and the orchestrator should add the input link once T-0010 lands.
+- T-0016 review-code "Review the record/lens code", depends on T-0011, input the plan. The T-0008 review named this prerequisite for the test run ("to be added once the review-code ticket for the implementation exists"); it did not exist, so the pipeline could not enforce "test run starts only after the last code review".
+Queue: ready T-0009 then T-0014 (plan review before code); T-0010, T-0012, T-0011, T-0016, T-0015 wait on dependencies.
+Risks: T-0015's missing input link is intentional until T-0010 produces the test plan (a precondition of that test-run); T-0001 stays done/historical with links to the canceled T-0003, which is valid. ticket sync: 0 generated files changed. ticket check: OK, 16 ticket(s).
+* Notes

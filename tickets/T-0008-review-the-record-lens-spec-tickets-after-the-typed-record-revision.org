@@ -1,0 +1,41 @@
+#+TITLE: T-0008 Review the record/lens spec tickets after the typed-record revision
+:PROPERTIES:
+:ID: T-0008
+:STATUS: done
+:TYPE: review
+:DATE: 2026-12-08
+:END:
+:FEATURE: record-lens
+
+* Outcome
+The ticket set for the revised record/lens spec is reviewed: for every ticket in the review set, answer whether it is still needed, needs changing, needs splitting, and whether more tickets should be added. ticket check passes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/record-lens.org][spec: Record lenses]]
+- depends-on: [[file:T-0006-revise-the-record-lens-spec-to-target-typed-records.org][T-0006]] — spec: Revise the record/lens spec to target typed records
+- related: [[file:T-0009-review-the-record-lens-implementation-plan.org][T-0009]] — review code: Review the record/lens implementation plan
+- related: [[file:T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
+# END TICKET LINKS
+
+* Result
+Reviewed design/features/record-lens.org (accepted, revised for typed records) and every ticket on it (T-0001 through T-0012, including the canceled T-0003 and T-0005, which keep their links).
+- T-0001 spec: still needed (done, historical); no change; no split.
+- T-0002 review: still needed (done, historical); no change; no split.
+- T-0004 research: still needed (done, supplies decided item 1's numbers); no change; no split.
+- T-0005 research: not needed, canceled (merged into T-0004); leave canceled.
+- T-0003 implementation plan: not needed, canceled (untyped, superseded by T-0007); leave canceled.
+- T-0006 spec revision: still needed (done, delivered the revised spec); no change; no split.
+- T-0007 implementation plan revision: still needed; needed changing — outcome widened to state define-record-type defines the type and its bindings (constructor, predicate, accessors, match pattern, descriptor), accessor read, keyword-constructor set, record/lens-out exporting type plus lenses, and that the plan's requirement table must match spec requirements 1-8 and AC-1-AC-9 (the existing plan still cites requirement 9 and AC-10, which the revised spec dropped); the revised spec was added as an explicit input. No split.
+- T-0008 this review: still needed; no change; no split.
+More tickets: added, as the accepted spec now needs the full pipeline it had none of:
+- T-0009 review-code: review the revised implementation plan after T-0007 (ready now).
+- T-0010 test-plan: test plan for test-plan/features/record-lens.org, depends on T-0007.
+- T-0012 tests: record/lens tests, depends on T-0010.
+- T-0011 code: lens/record-lens.rkt, depends on T-0007, T-0009, T-0010, T-0012.
+Still missing, not created: a test-run (test-running) ticket, to be added once the review-code ticket for the implementation exists (the code must be reviewed before the test run).
+Queue: T-0008 in progress; ready T-0007 then T-0009. T-0010, T-0012 and T-0011 are created without --next because their dependencies are unfinished.
+Risks: T-0001's outcome still describes the old untyped keyword-field spec; it is done and historical, so I left it. T-0007 yields the implementation plan that T-0009 reviews, so T-0009 depends in time on T-0007 but only relates to it, since the skill's dependencies are meant for ticket completion order and T-0009 cannot start before T-0007 is accepted.
+ticket sync: 0 generated files changed. ticket check: OK, 12 tickets.
+
+* Notes

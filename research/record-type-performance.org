@@ -1,0 +1,371 @@
+#+TITLE: Record type performance: rebellion records versus Racket structs
+
+:PROPERTIES:
+:DATE: 2026-12-08
+:STATUS: final
+:END:
+
+* Question
+
+The =record/lens= feature needs a target: rebellion typed records
+(=define-record-type=), rebellion untyped records (=rebellion/collection/record=),
+or both. The user is concerned about the runtime cost of record types compared
+with Racket structs. This document measures that cost for the operations a lens
+performs (read a field, set a field, construct), the operations around them
+(predicate dispatch, keyword handling, per-type setup), and says which facility
+=record/lens= should target.
+
+* Summary
+
+Measured on this machine: a typed record read costs 41 times a struct field
+read, a typed record predicate call costs 142 times a struct predicate, and a
+typed record construction costs 8 times a struct construction. Rebellion's
+module-boundary contracts cause the gap. Every accessor, predicate and
+constructor that crosses a rebellion module boundary is wrapped in a
+chaperone, and on Racket CS a chaperone call costs about 100 ns and 240 bytes.
+
+Untyped records are far worse. A =record-ref= costs 1,233 times a struct read
+and allocates 3.1 KB per call. An update through =record-merge2= costs 7,404
+times a struct update. The two record facilities differ by a factor of 30
+(read) to 216 (update).
+
+Recommendation: =record/lens= should target typed records only. The lens
+machinery itself adds under 4 ns on any facility, so the record facility's
+own cost decides the choice.
+
+* Findings
+
+** How the numbers were produced
+
+Measured. The script =record-bench.rkt= (in
+=research/data/record-type-performance/=) defines one struct, one typed record
+and one untyped record for each size (1, 2 and 3 fields), plus a local clone
+of the untyped record that mirrors rebellion's algorithm without rebellion's
+contracts. Each operation is one expression evaluated =n= times in a plain
+=for= loop. The result goes into a box, so no operation can be dead code. The
+loop count =n= is calibrated per point so one timed call takes at least 1 ms.
+Each point runs 3 warm-ups, then 15 timed repetitions, each preceded by a
+major collection. The table reports the median, the interquartile range
+(R-7), nanoseconds per operation and allocated bytes per operation. A floor
+point (loop plus =set-box!= plus one =vector-ref=) measures the loop itself:
+4.3 ns per iteration.
+
+The same script measures the one-time costs: macro expansion, per-type
+instantiation, and top-level evaluation of 20 record types against 20 struct
+types. The top-level evaluation figures are per type, after subtracting an
+empty baseline (one fresh namespace and one =require= per sample). Smaller
+diagnostic scripts (also in the data directory) isolate the mechanism. Their
+numbers appear in the mechanism table below.
+
+Byte counts come from =(current-memory-use 'cumulative)=. The earlier
+[[file:performance-benchmark/performance-benchmark.org][performance benchmark]]
+study found this counter untrustworthy in absolute terms. Here it separates
+points cleanly: a struct read allocates 0.01 B per call, a typed record read
+240 B. It is used as one more piece of evidence, never as the only one.
+
+** Environment and caveats
+
+- Racket v9.3 [cs] (Chez Scheme backend), one machine: Intel Core i7-8565U at
+  1.80 GHz, 8 logical cores, 16 GB memory, Linux, frequency governor
+  =powersave=, load average between 1.1 and 1.6 during the run. This is the
+  same machine as the earlier performance study.
+- One run of the whole benchmark, 15 repetitions per point. The numbers show
+  relative cost, not absolute cost.
+- The margins reported below are 8x and larger. Run-to-run noise is a few
+  percent for the struct points and up to about 30 percent for the untyped
+  record points. No margin in the tables below falls inside that noise.
+  Items that are within noise are called out as such in the text.
+- The code is untyped =racket/base=. Typed Racket was not measured. Racket BC
+  (the old backend) was not measured. Chaperone dispatch cost is a property of
+  Racket CS; other versions may differ.
+- Rebellion is the installed package (=raco pkg show= checksum
+  =8f3fc46740918205c0a...=, catalog =.../rebellion.git=). Line numbers below
+  refer to the files under
+  =/home/nni/.local/share/racket/9.3/pkgs/rebellion/=.
+- A fresh compile of the rebellion sources in a sandbox collection reproduces
+  the same numbers, so the compiled =.zo= files match the sources.
+
+** Per-operation results
+
+Medians for 2-field records. The "clone" column is the local contract-free
+copy of the untyped record. It shows what rebellion's algorithm costs without
+rebellion's contracts.
+
+| operation              | struct          | typed record        | untyped record           | clone             |
+|-----------------------+-----------------+---------------------+--------------------------+-------------------|
+| read one field        | 3.4 ns, 0 B     | 137 ns, 240 B       | 4,182 ns, 3,141 B        | 34 ns, 0 B        |
+| predicate             | 2.6 ns, 0 B     | 375 ns, 849 B       | 258 ns, 480 B            |                   |
+| construct             | 7.6 ns, 32 B    | 60 ns, 64 B         | 1,696 ns, 2,213 B        | 373 ns, 416 B     |
+| update one field      | 5.7 ns, 32 B    | 196 ns, 304 B       | 42,276 ns, 22,754 B      | 1,426 ns, 1,026 B |
+| lens get              | 7.5 ns          | 139 ns              | 4,195 ns                 |                   |
+| lens set              | 8.9 ns          | 196 ns              | 42,410 ns                |                   |
+
+The same numbers as ratios against the struct column:
+
+| operation                        | typed record | untyped record |
+|----------------------------------+--------------+----------------|
+| read one field                   | 41x          | 1,233x         |
+| predicate                        | 142x         | 98x            |
+| construct                        | 8x           | 223x           |
+| update one field                 | 34x          | 7,404x         |
+| update, full rebuild (no merge2) |              | 1,208x         |
+
+Reading of the rows:
+
+- Field read. A struct accessor costs about 3 ns. A typed record accessor
+  costs about 137 ns and allocates 240 bytes, at every call. An untyped
+  =record-ref= costs about 4.2 us and allocates 3.1 KB, at every call. The
+  clone shows the split: the untyped record's algorithm (two struct reads,
+  one =hash-ref=, one =vector-ref=) costs 34 ns. Rebellion's contracts cost
+  the other 98 percent.
+- Predicate. A typed record predicate (for example =person?=) costs 375 ns
+  against a struct predicate's 2.6 ns. The untyped =record?= costs 258 ns.
+  The handlers in =task-handlers.rkt= call these predicates on every
+  dispatched effect (see below).
+- Construction. The typed record keyword constructor costs 60 ns against the
+  positional struct constructor's 7.6 ns. The untyped =record= constructor
+  costs 1.7 us and allocates 2.2 KB. It sorts the keywords, builds a keyset (a
+  sorted vector plus a =hasheq= index) and an immutable vector on every
+  call.
+- Update. The typed record has no =struct-copy=. The natural rebuild (read
+  the other fields, call the keyword constructor) costs 196 ns. Rebellion's
+  own =define-record-setter= form (=-set=) costs the same, 198 ns. The
+  untyped record's =record-merge2= costs 42 us and allocates 23 KB, because
+  it unions the keysets and rebuilds the whole record through =record-ref=
+  for every key. Rebuilding the untyped record directly (construct a new
+  record with all fields) costs 6.9 us, still 1,208 times a struct update.
+- Lens. The lens machinery itself is cheap on every facility. =view-l= and
+  =set-l= (lens/lens.rkt:23-34) add between 0.6 and 4.1 ns over the raw
+  operation. A lens over a record does not make the record faster or slower.
+  It shows the record's own cost.
+
+** Sizing, keyword order, and items within noise
+
+- Field count barely matters for the record facilities. Reads and predicates
+  measure the same for 1, 2 and 3 fields (136 to 140 ns, and 375 to 447 ns),
+  because the dominant cost is per call, not per field. Construction grows
+  slightly: 57 ns (1 field), 60 ns (2 fields), 61 ns (3 fields) for typed
+  records.
+- Native Racket keyword arguments are close to free here. A keyword-accepting
+  wrapper around the struct constructor costs 8.0 ns against 7.6 ns
+  positional, and passing the keywords in unsorted order costs 8.2 ns. Both
+  differences are within noise. Typed record construction in unsorted
+  keyword order costs 65 ns against 60 ns sorted, about 9 percent, which
+  fits the keyword-procedure layer that rebellion uses. The untyped record
+  shows no order effect (1,696 ns sorted, 1,707 ns unsorted). Its cost sits
+  in the contracts and the keyset build, not in keyword order.
+
+** Why: the mechanism, measured
+
+The typed record's overhead comes from the contracts, not from the record
+design. Evidence, each row measured:
+
+| anchor                                                       | ns per call | B per call |
+|--------------------------------------------------------------+-------------+------------|
+| bare chaperone call (=chaperone-procedure car=)              | 99.5        | 240        |
+| first-order contract call (=-> any/c any/c=)                 | 25.1        | 80         |
+| contract call whose predicate is itself contract-wrapped     | 400.7       | 929        |
+| raw =make-struct-type= generic accessor (position argument)  | 30 to 40    | 64         |
+| same generic accessor fetched through rebellion's flat getter | 30 to 48    | 64         |
+| same accessor fetched through rebellion's higher-order getter | 121 to 187 | 240        |
+
+The chain, in rebellion's source:
+
+1. A typed record instance is a plain struct, created by =make-struct-type=
+   through rebellion's struct and tuple layers
+   (rebellion/type/struct.rkt:158-206, rebellion/type/tuple/descriptor.rkt:159-193).
+2. The record descriptor stores its accessor by fetching it through
+   =tuple-descriptor-accessor= (rebellion/type/record/descriptor.rkt:142).
+   That getter is exported with a higher-order result contract
+   =(-> tuple-descriptor? (-> any/c natural? any/c))=
+   (rebellion/type/tuple/descriptor.rkt:20). A higher-order contract on a
+   result wraps the returned procedure in a chaperone. Every typed record
+   field accessor closes over that chaperoned accessor
+   (rebellion/type/record/descriptor.rkt:187-196), so every field read pays
+   chaperone dispatch. The 240 B per read in the results table matches the
+   chaperone anchor's 240 B.
+3. The predicate is exported the same way, with
+   =(-> record-descriptor? (-> any/c boolean?))=
+   (rebellion/type/record/descriptor.rkt:16). The contract wraps the
+   predicate, so every =person?= call goes through contract dispatch (375 ns,
+   849 B) instead of a struct test (2.6 ns).
+4. The untyped record is a tuple type (rebellion/collection/record.rkt:55-57).
+   Its field accessors (=record-keywords=, =record-values=) come from
+   =make-tuple-field-accessor= (rebellion/type/tuple/private/definition-macro.rkt:88),
+   whose exported result contract is dependent and higher-order:
+   =[_ (desc) (-> (tuple-descriptor-predicate desc) any/c)] =
+   (rebellion/type/tuple/descriptor.rkt:13-18). On top of that, =record=,
+   =record-ref=, =record-merge2= and =record?= are all provided with
+   contracts (rebellion/collection/record.rkt:5-23). The domain predicate of
+   =record-ref=, =record?=, is itself a contract-wrapped procedure, the 400 ns
+   class of call. That composition is the 4.2 us read and the 3.1 KB per
+   call.
+5. The struct layer stays clean by accident of an =or/c=. The generated
+   descriptors' getters are exported with
+   =(or/c struct-accessor-procedure? (-> any/c natural? any/c))=
+   (rebellion/type/struct.rkt:39-46, 59-76). The raw generic accessor satisfies
+   the flat first disjunct (=struct-accessor-procedure?= returns =#t=), so it
+   is returned unwrapped. A verbatim copy of the tuple layer's accessor path,
+   called from this script's own module, comes out clean and measures 44 to
+   64 ns at 64 B. Rebellion's own comes out chaperoned and measures 121 to
+   187 ns at 240 B. One boundary in the tuple layer, the higher-order result
+   contract on line 20, is the difference.
+6. =procedure-rename= hides the wrapping. A renamed chaperone reports
+   =chaperone? = #f= while still costing chaperone dispatch. This is why the
+   type predicates and accessors look like plain renamed procedures in the
+   REPL. Only the bytes per call and the timing reveal it.
+
+There is no public escape. =record-descriptor-accessor= and
+=record-descriptor-predicate= have flat contracts on the record layer
+(rebellion/type/record/descriptor.rkt:16-18), but the values they return were
+wrapped before they were stored: the tuple layer wrapped them when it built
+the descriptor. =make-record-field-accessor=
+(rebellion/type/record/descriptor.rkt:22) is flat too, but the closure it
+returns calls the wrapped accessor. Every path to a typed record field or
+predicate goes through the chaperone.
+
+** Compile-time or runtime?
+
+The recurring costs above are pure runtime. They are paid at every call, in
+every run, after full JIT warm-up. The one-time costs per record type are
+real but small for this library:
+
+| one-time cost per type      | typed record | struct  |
+|-----------------------------+--------------+---------|
+| macro expansion             | 5,747 us     | 520 us  |
+| runtime instantiation       | 106 us       | 1.8 us  |
+| full top-level eval (delta) | 20.3 ms      | 10.1 ms |
+
+The library defines six record types (below). The one-time total is a few
+tens of milliseconds at first compile and about 0.6 ms of module-init work.
+The per-call costs are the ones that matter.
+
+** What the library actually runs
+
+The library uses typed records for six effect types, all with 1 or 2 fields:
+=read-env-effect= (effects/env-effect.rkt:12), =read-state-effect= and
+=write-state-effect= (effects/state-effect.rkt:15-16), =spawn-effect=,
+=await-effect= and =poll-effect= (effects/task-effect.rkt:24-28). Every other
+effect is a plain struct, including =id-effect= (effects/id-effect.rkt:10).
+
+The handlers dispatch on record predicates at every effect.
+=task-handlers.rkt= tries =(spawn-effect? desc)=, =(await-effect? desc)= and
+=(poll-effect? desc)= in an =or= clause (task-handlers.rkt:48) and reads
+fields after the match (task-handlers.rkt:60-112, 203).
+
+The earlier performance study measured 44 ns per monadic step and 8 ns per
+bind of a finished value. Its id handler reads a plain struct field
+(benchmark/micro.rkt:14) and its workloads use plain structs
+(benchmark/workloads.rkt:41), so that study never included record costs. One
+typed-record effect dispatch today costs about 375 ns (one predicate) plus
+60 to 137 ns per field touched, plus 60 ns for the construction that
+=perform= builds. The record machinery, not the monad, is the largest
+per-effect cost. An =or= clause over three record predicates costs up to
+1.1 us before any field is read.
+
+This answers the sizing question in the ticket. The library's usage is
+effect-description construction (one record per =perform=, one dispatch per
+handled effect), not tight loops over records. The per-call costs above land
+once per effect, at a rate the library's own study put at 44 ns per step.
+They multiply that step by 10 to 25.
+
+* Scenarios
+
+** S1: record/lens targets typed records
+
+- What it takes: a =lens/record-lens.rkt= mirroring lens/struct-lens.rkt. Get
+  is the record's field accessor. Set is a rebuild through the keyword
+  constructor. The lens definitions are made by a macro next to
+  =define-record-type=.
+- What it gains: lenses over the six record effect types the library already
+  has, and over any future =define-record-type=. Measured lens overhead is
+  under 4 ns on top of the record's own cost (139 ns get, 196 ns set).
+- What it costs or risks: nothing beyond the record facility's own cost, which
+  the library already pays at every effect dispatch.
+
+** S2: record/lens targets untyped records
+
+- What it takes: get is =record-ref=. Set is =record-merge2= with a one-field
+  record, or a full rebuild.
+- What it gains: lenses over the flexible keyword record type.
+- What it costs, measured: 4.2 us per get, 42 us per set through
+  =record-merge2=, 6.9 us per set through a full rebuild, and 3.1 KB
+  allocated per read. At 42 us per set, a lens on untyped records would cost
+  about ten times the library's whole monadic request pipeline (4.3 us per
+  request in the earlier study).
+- Risks: no code in this library uses untyped records today. The two record
+  facilities are separate worlds. A typed record is not =record?=, and
+  =record-ref= rejects it with a contract violation.
+
+** S3: record/lens targets both
+
+- What it takes: both macro layers, both sets of tests, both naming schemes.
+- What it gains: coverage of both worlds.
+- What it costs: the untyped half carries the measured 30x (read) to 216x
+  (update) penalty over the typed half, for a facility the library does not
+  use. The API doubles to serve it.
+
+* Recommendation
+
+Take S1: target typed records only.
+
+- The library's records are typed records. The lens feature serves them.
+- The untyped record facility is not competitive at any measured operation:
+  30 times the typed read, 28 times the typed construction, 216 times the
+  typed update. A lens over it would make the library's slow paths slower.
+- "Both" buys nothing the library uses, and pays with the untyped half's
+  cost and a doubled API.
+- The lens machinery adds under 4 ns anywhere, so it is not a factor. The
+  choice follows from the record facility's own cost, and that gap is
+  measured and large.
+
+Conditions under which another scenario is better: if a path needs struct-like
+speed, the answer is not another record facility but =lens/struct-lens.rkt= on
+a plain struct (7 to 9 ns measured), which already exists. If rebellion
+changes the contracts named in the mechanism section, re-measure before
+trusting the ratios. The chaperone tax is a property of those contracts and of
+Racket CS, not of the record concept.
+
+Limits: one machine, one Racket version (9.3 CS), untyped code. The margins
+are large enough that the recommendation is safe under all of them, but the
+exact ratios are not portable facts.
+
+* Open questions
+
+- File the contract finding upstream with rebellion? The higher-order result
+  contracts on =tuple-descriptor-accessor=
+  (rebellion/type/tuple/descriptor.rkt:20), =record-descriptor-predicate=
+  (rebellion/type/record/descriptor.rkt:16) and =make-tuple-field-accessor=
+  (rebellion/type/tuple/descriptor.rkt:13-18) wrap every value they return.
+  Flat result contracts would remove most of the measured gap. This research
+  changed no code and filed nothing. The user decides.
+- Do the ratios hold under Typed Racket or under Racket BC? Not measured.
+- Would moving the six record effect types to plain structs pay off? The
+  measured record machinery costs 0.5 to 1.1 us per effect dispatch against
+  the monad's 44 ns step. That question is bigger than =record/lens= and
+  belongs to its own spec.
+- The 240 B allocated per typed record read does not show in the per-operation
+  wall time. It shows as GC pressure in real programs. The existing
+  =benchmark/= harness can quantify that if it ever matters.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../tickets/T-0004-explore-performance-of-rebellion-record-types-versus-structs.org][T-0004]] — research: Explore performance of rebellion record types versus structs
+- [[file:../tickets/T-0006-revise-the-record-lens-spec-to-target-typed-records.org][T-0006]] — spec: Revise the record/lens spec to target typed records
+# END TICKET LINKS
+
+* Related
+
+- [[file:performance-benchmark/performance-benchmark.org][Performance benchmark]]: the 44 ns per-effect step, the method conventions
+  and the environment this run reuses.
+- [[file:performance-benchmark/recommendations.org][Recommendations for improving performance]]: where a record-to-struct change
+  would slot in, ranked against the other library changes.
+- lens/struct-lens.rkt and lens/lens.rkt: the feature's neighbours and the
+  shape record/lens would mirror.
+- The =record/lens= feature spec, once there is one.
+- Supporting files: =data/record-type-performance/= holds the benchmark
+  script, the diagnostic scripts and the raw output. To repeat the main
+  benchmark: =raco make record-bench.rkt && racket record-bench.rkt= from
+  that directory. The script requires this checkout's =lens/lens.rkt= and
+  =benchmark/stats.rkt= by absolute path. Adjust those two requires if the
+  repository moves.
