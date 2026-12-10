@@ -66,14 +66,15 @@ A task's outcome is either a success with the task's final value or a failure wi
 
 @defmodule[freer-lib/task-handlers]
 
-This module ships the handlers that give the task effects their meanings. The parallel handler runs each spawned task on a Racket thread; the sequential handler runs each task inline at its first await, which makes a program deterministic for tests. The same program answers the same outcomes under both, except where the program depends on real-world timing.
+This module ships the handlers that give the task effects their meanings. The parallel handler runs each spawned task on a parallel thread; the sequential handler runs each task inline at its first await, which makes a program deterministic for tests. The same program answers the same outcomes under both, except where the program depends on real-world timing.
 
 Both task handlers delegate every description that is not a task effect to the wrapped handler they are built from, and both re-raise a task's exception at the parent's await. The library's helpers use only what is safe under parallel threads; to make a stateful handler of your own safe when tasks share it, wrap it with @racket[make-locked-handler].
 
 @defproc[(make-parallel-task-handler [base (-> any/c (-> any/c free?) free?)]
-                                      [#:fresh fresh (-> (-> any/c (-> any/c free?) free?)) #f])
+                                      [#:fresh fresh (-> (-> any/c (-> any/c free?) free?)) #f]
+                                      [#:pool pool (or/c 'own parallel-thread-pool?) 'own])
          (-> any/c (-> any/c free?) free?)]{
-  Type: @racket[(-> (-> Any (-> Any Free) Free) [#:fresh (-> (-> Any (-> Any Free) Free))] (-> Any (-> Any Free) Free))]. Impure: the answered handler starts a Racket thread per spawned task, waits on that thread at each await, and checks with @racket[thread-dead?] at each poll. When @racket[fresh] is given, it is called at each spawn to build the base the new task runs its non-task effects through, so tasks share handler state only when the caller shares it.
+  Type: @racket[(-> (-> Any (-> Any Free) Free) [#:fresh (-> (-> Any (-> Any Free) Free))] [#:pool (U 'own Parallel-Thread-Pool)] (-> Any (-> Any Free) Free))]. Impure: the answered handler starts a parallel thread per spawned task, waits on that thread at each await, and checks with @racket[thread-dead?] at each poll. By default each task gets its own parallel thread pool; a @racket[parallel-thread-pool?] given with @racket[pool] is used instead, so tasks can share one pool. Any other @racket[pool] value, including @racket[#f], raises @racket[exn:fail:contract] when the handler is built. When @racket[fresh] is given, it is called at each spawn to build the base the new task runs its non-task effects through, so tasks share handler state only when the caller shares it.
 }
 
 @defproc[(make-sequential-task-handler [base (-> any/c (-> any/c free?) free?)]

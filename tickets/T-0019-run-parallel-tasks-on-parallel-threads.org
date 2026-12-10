@@ -1,0 +1,24 @@
+#+TITLE: T-0019 Run parallel tasks on parallel threads
+:PROPERTIES:
+:ID: T-0019
+:STATUS: done
+:TYPE: code
+:DATE: 2026-12-08
+:END:
+:FEATURE: concurrency
+
+* Outcome
+make-parallel-task-handler runs each spawned task on a parallel thread. Check: make test passes, new tests 44-46 prove separate threads and pool validation.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/concurrency.org::*Requirements][spec: Concurrency and parallelism §Requirements]]
+- deliverable: [[file:../task-handlers.rkt][task-handlers.rkt]]
+- implements: [[file:../task-handlers.rkt::make-parallel-task-handler][task-handlers.rkt §make-parallel-task-handler]]
+# END TICKET LINKS
+
+* Result
+
+make-parallel-task-handler takes #:pool, default 'own, and passes it to thread, so each task runs on a parallel thread. Invalid pool values, including #f, raise exn:fail:contract at construction. Tests 44-46 added (separate threads, caller pool, invalid pool). Spec requirement 6, architecture notes, changelog and Scribble docs updated. make build and make test pass (496 tests).
+
+* Notes

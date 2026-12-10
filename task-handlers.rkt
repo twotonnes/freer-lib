@@ -49,11 +49,17 @@
                  (h desc k)]
                 [else (task-base desc k)]))))
 
-;; The answered handler starts a Racket thread per spawned task and waits on
-;; that thread at each await.
-;; Type: (-> (-> Any (-> Any Free) Free) [#:fresh (-> (-> Any (-> Any Free) Free)] (-> Any (-> Any Free) Free))
-;; Impure: starts a Racket thread per spawned task; waits on that thread at each await.
-(define (make-parallel-task-handler base #:fresh [fresh #f])
+;; The answered handler starts a parallel thread per spawned task, on its own
+;; pool by default or on the pool given with #:pool, and waits on that thread
+;; at each await.
+;; Type: (-> (-> Any (-> Any Free) Free) [#:fresh (-> (-> Any (-> Any Free) Free)] [#:pool (U 'own Parallel-Thread-Pool)] (-> Any (-> Any Free) Free))
+;; Impure: starts a parallel thread per spawned task; waits on that thread at each await.
+;; Implemented by tickets T-0019.
+(define (make-parallel-task-handler base #:fresh [fresh #f] #:pool [pool 'own])
+    (unless (or (eq? pool 'own) (parallel-thread-pool? pool))
+        (raise-arguments-error 'make-parallel-task-handler
+            "pool must be 'own or a parallel thread pool"
+            "pool" pool))
     ;; Type: (-> Any (-> Any Free) Free)
     (define (h desc k)
         (cond
@@ -68,7 +74,8 @@
                           handle
                           (with-handlers ([values (lambda (e) e)])
                               (run-to-outcome (task-handle-computation handle)
-                                  (body task-base)))))))
+                                  (body task-base)))))
+                     #:pool pool))
              (set-task-handle-thread! handle t)
              (k handle)]
             [(await-effect? desc)
@@ -890,4 +897,53 @@
         (define seq-thread (unbox recorder))
         ;; Then
         (check-false (eq? par-thread parent))
-        (check-eq? seq-thread parent)))
+        (check-eq? seq-thread parent))
+
+    ;; 44
+    (test-case "make-parallel-task-handler: should run two tasks on separate parallel threads when they run at once"
+        ;; Given
+        (define go (make-semaphore 0))
+        (define waiting-thread (box #f))
+        (define posting-thread (box #f))
+        ;; Type: (-> Any (-> Any Free) Free)
+        ;; Blocks on 'record-wait until 'record-post runs, so both tasks run at once.
+        (define (record-handler desc k)
+            (match desc
+                ['record-wait (set-box! waiting-thread (current-thread))
+                 (semaphore-wait go) (k 'waiting)]
+                ['record-post (set-box! posting-thread (current-thread))
+                 (semaphore-post go) (k 'posting)]
+                [_ (k 'answered)]))
+        (define program
+            (do-m [h1 <- (spawn (do-m [_ <- (perform 'record-wait)] (return 'done)))]
+                  [h2 <- (spawn (do-m [_ <- (perform 'record-post)] (return 'done)))]
+                  [o1 <- (await h1)]
+                  [o2 <- (await h2)]
+                  (return (list o1 o2))))
+        ;; When
+        (define par (run program (make-parallel-task-handler record-handler)))
+        ;; Then
+        (check-equal? par (list (task-success 'done) (task-success 'done)))
+        (check-false (eq? (unbox waiting-thread) (unbox posting-thread))))
+
+    ;; 45
+    (test-case "make-parallel-task-handler: should use a caller-supplied parallel thread pool when given #:pool"
+        ;; Given
+        (define pool (make-parallel-thread-pool 2))
+        (define program
+            (do-m [h <- (spawn (return 41))]
+                  [o <- (await h)]
+                  (return o)))
+        ;; When
+        (define par (run program (make-parallel-task-handler (echo-handler 0) #:pool pool)))
+        (parallel-thread-pool-close pool)
+        ;; Then
+        (check-equal? par (task-success 41)))
+
+    ;; 46
+    (test-case "make-parallel-task-handler: should raise a contract error when #:pool is not 'own or a parallel thread pool"
+        ;; When / Then
+        (check-exn exn:fail:contract?
+            (lambda () (make-parallel-task-handler (echo-handler 0) #:pool #f)))
+        (check-exn exn:fail:contract?
+            (lambda () (make-parallel-task-handler (echo-handler 0) #:pool 'bogus)))))

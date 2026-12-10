@@ -28,7 +28,7 @@ Task effects that let a program describe concurrent work — `spawn` starts a su
 3. Awaiting or polling a handle whose task has finished answers the same outcome each time, without re-running the task. A multi-shot continuation that awaits the same handle twice gets the same outcome twice. Awaiting a task that is still running waits; polling it answers the still-running indication and the program continues.
 4. The parallel map operation, given a computation-producing function and a list, spawns one task per element, awaits them all, and answers the outcomes in the order of the list. The multi-computation operation does the same for the computations it is given. Both are built only from the task effects and the existing core; they add no new effects of their own.
 5. The optional convenience operation takes the outcomes of a parallel run and either answers the successful values, or performs a failure in the parent if any outcome is a failure. Using it is a choice; the default behaviour answers all outcomes to the parent.
-6. The parallel task handler wraps a caller-supplied handler: it answers spawn by running the task under the composed handler on a parallel thread, await by waiting for the task's thread, and poll by checking whether that thread has finished, and answers every other effect description by delegating to the wrapped handler.
+6. The parallel task handler wraps a caller-supplied handler: it answers spawn by running the task under the composed handler on a parallel thread, await by waiting for the task's thread, and poll by checking whether that thread has finished, and answers every other effect description by delegating to the wrapped handler. Each task runs on a parallel thread, on its own pool by default or on the pool given with =#:pool=.
 7. The sequential task handler answers spawn by recording the task without running it, so the program describes the same work under it as under the parallel handler. Await runs the recorded task to completion. Poll answers the still-running indication for a task that has not yet run, and the task's outcome once it has. A program written against the task effects gives the same outcomes, in the same order, under the sequential handler as under the parallel handler, except where the program itself depends on real-world timing.
 8. A lock wrapper takes a single-shot handler — one that answers each effect by resuming =k= exactly once with a value, as the ECS handler in beehive does — and answers a handler that is safe when several tasks call it at once. It holds the lock while the wrapped handler runs its answer, and hands the lock back before it resumes =k=, so the stateful answer is serialised while the pure continuation code that follows the effect is not. For handlers that are not single-shot — ones that answer by returning a computation, or that resume =k= more than once — the wrapper is not defined, and requirement 9's fresh handler per task is the supported way to run them concurrently.
 9. Each spawned task can be given its own fresh instance of a handler, so tasks do not share handler state unless the caller shares it.
@@ -64,6 +64,11 @@ Task effects that let a program describe concurrent work — `spawn` starts a su
 2. Test plan: [[file:../../test-plan/features/concurrency.org][concurrency]] — once the detailed design exists.
 3. Implementation of the library changes, then the minor version release (decision 0002).
 4. A separate beehive spec for parallel ECS systems (per-branch write buffers merged at the join point), once freer-lib supports the task effects.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0019-run-parallel-tasks-on-parallel-threads.org][T-0019]] — implementation: Run parallel tasks on parallel threads §Requirements
+# END TICKET LINKS
 
 * Related
 - [[file:../architecture.org][Architecture]].
