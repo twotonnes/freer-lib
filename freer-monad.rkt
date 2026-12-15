@@ -8,6 +8,7 @@
   return
   perform
   run
+  compose-handlers
   >>=
   do-m
   sequence
@@ -166,6 +167,40 @@
                ['get-x (k 10)]
                ['get-y (k 20)]))))
     (check-equal? result 30)))
+
+
+;; ============================================================
+;; compose-handlers
+;; ============================================================
+
+;; Type: (-> (-> Any (-> Any Free) (U Free #f)) ... (-> Any (-> Any Free) (U Free #f)))
+;; A handler declines by returning bare #f; the first handler to answer ends the chain.
+;; Implemented by tickets T-0020.
+(define (compose-handlers . handlers)
+  (lambda (desc k)
+    (ormap (lambda (handler) (handler desc k)) handlers)))
+
+(module+ test
+  (test-case "compose-handlers: should use the next handler when a handler returns bare #f"
+    (define composed
+      (compose-handlers (lambda (desc k) #f)
+                        (lambda (desc k) (k 'second))))
+    (check-equal? (composed 'effect (lambda (x) (return x))) (pure 'second)))
+
+  (test-case "compose-handlers: should treat a Free such as (pure #f) as the answer and stop"
+    (define called #f)
+    (define composed
+      (compose-handlers (lambda (desc k) (return #f))
+                        (lambda (desc k) (set! called #t) (k 'second))))
+    (check-equal? (composed 'effect (lambda (x) (return x))) (pure #f))
+    (check-false called))
+
+  (test-case "compose-handlers: should return #f when every handler declines"
+    (define composed
+      (compose-handlers (lambda (desc k) #f)
+                        (lambda (desc k) #f)))
+    (check-false (composed 'effect (lambda (x) (return x))))
+    (check-false ((compose-handlers) 'effect (lambda (x) (return x))))))
 
 
 ;; ============================================================

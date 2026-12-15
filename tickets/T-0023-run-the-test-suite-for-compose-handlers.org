@@ -1,0 +1,22 @@
+#+TITLE: T-0023 Run the test suite for compose-handlers
+:PROPERTIES:
+:ID: T-0023
+:STATUS: done
+:TYPE: test-run
+:DATE: 2026-12-15
+:END:
+:FEATURE: handler-composition
+
+* Outcome
+The repo's full test suite runs once on the tree that contains compose-handlers and its documentation, and the ticket Result carries a summary, the full output on failure, and the manual-check checklist. FAILEDTESTS.md is written on failure. No code or tests are edited.
+
+* Links
+# BEGIN TICKET LINKS
+- depends-on: [[file:T-0021-review-compose-handlers-against-the-code-laws.org][T-0021]] — review code: Review compose-handlers against the code laws
+- depends-on: [[file:T-0022-document-compose-handlers-in-the-effects-manual.org][T-0022]] — chore: Document compose-handlers in the effects manual
+- related: [[file:T-0025-fix-the-record-benchmark-failure-when-tmp-opencode-is-missing.org][T-0025]] — fix: Fix the record benchmark failure when /tmp/opencode is missing
+# END TICKET LINKS
+
+* Result
+
+* Notes

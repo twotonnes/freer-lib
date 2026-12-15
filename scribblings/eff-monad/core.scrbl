@@ -115,3 +115,60 @@ The core API defines the structure of effectful computations and the machinery t
               (k "/usr/home/racket-user")])))
   ]
 }
+
+@defproc[(compose-handlers
+          [handler (-> any/c (-> any/c free?) (or/c free? #f))] ...)
+         (-> any/c (-> any/c free?) (or/c free? #f))]{
+  Combines several effect handlers into a single handler, which @racket[run] accepts in place of one handler. The handlers are tried in the order they are given: @racket[handler], then the next one, and so on.
+
+  A handler declines an effect by returning bare @racket[#f]. That effect then goes to the next handler in the list. Any other value is an answer, and it becomes the return value of the composition: every later handler is skipped.
+
+  Only a bare @racket[#f] declines. A value of the free monad is always an answer, even when it holds @racket[#f]: a handler that returns @racket[(pure #f)] or @racket[(return #f)] ends the chain, and no later handler runs.
+
+  When every handler declines, the composition answers @racket[#f]. So does a composition of no handlers at all.
+
+  @examples[#:eval freer-lib-eval
+    (struct read-config (key))
+
+    ;; Answers two keys and declines everything else
+    (define config-handler
+      (lambda (eff k)
+        (match eff
+          [(read-config 'port) (k 8080)]
+          [(read-config 'host) (k "localhost")]
+          [_ #f])))
+
+    ;; Answers every key with a default
+    (define fallback-handler
+      (lambda (eff k)
+        (match eff
+          [(read-config _) (k 'unknown)])))
+
+    (define computation
+      (do-m [port <- (perform (read-config 'port))]
+            [host <- (perform (read-config 'host))]
+            [db <- (perform (read-config 'db))]
+            (return (list port host db))))
+
+    ;; The first handler answers port and host, the second answers db
+    (run computation (compose-handlers config-handler fallback-handler))
+
+    ;; Bare #f declines and the next handler answers
+    ((compose-handlers (lambda (eff k) #f)
+                       (lambda (eff k) (k 'from-second)))
+     'effect
+     (lambda (x) (return x)))
+
+    ;; (return #f) is an answer, so the second handler never runs
+    ((compose-handlers (lambda (eff k) (return #f))
+                       (lambda (eff k) (k 'from-second)))
+     'effect
+     (lambda (x) (return x)))
+
+    ;; Every handler declining yields #f
+    ((compose-handlers config-handler
+                       (lambda (eff k) #f))
+     'unhandled-effect
+     (lambda (x) (return x)))
+  ]
+}

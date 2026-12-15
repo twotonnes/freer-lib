@@ -1,0 +1,27 @@
+#+TITLE: T-0024 Correct the compose-handlers contract in the manual
+:PROPERTIES:
+:ID: T-0024
+:STATUS: done
+:TYPE: chore
+:DATE: 2026-12-15
+:END:
+:FEATURE: handler-composition
+
+* Outcome
+The compose-handlers entry in scribblings/eff-monad/core.scrbl types the handler and the composition's return so they admit the bare #f that means decline, matching the prose already there and the ;; Type: comment in freer-monad.rkt. make docs still builds with no warnings and the examples still render.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../freer-monad.rkt][freer-monad.rkt]]
+- deliverable: [[file:../scribblings/eff-monad/core.scrbl][scribblings/eff-monad/core.scrbl]]
+- depends-on: [[file:T-0022-document-compose-handlers-in-the-effects-manual.org][T-0022]] — chore: Document compose-handlers in the effects manual
+# END TICKET LINKS
+
+* Result
+=scribblings/eff-monad/core.scrbl:120-121= now type both the handler and the composition's return as =(or/c free? #f)=, following the manual's own spelling for a value-or-=#f= rather than the =U= that the source comment uses. Only those two lines changed.
+
+=make docs= exits 0 with no new warnings, and the rendered entry reads =(compose-handlers handler ...) → (-> any/c (-> any/c free?) (or/c free? #f))=. The four example results still render: ='(8080 "localhost" unknown)=, =(pure 'from-second)=, =(pure #f)=, =#f=.
+
+Noticed, not done: =run='s own handler contract in the same file still says =free?=, although a handler handed to =run= may equally return bare =#f=. That predates this feature.
+
+* Notes

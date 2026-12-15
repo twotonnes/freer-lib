@@ -29,6 +29,11 @@ We will use Option B.
 - Lookups that find nothing are failures, not exceptions.
 - Impure helpers in the library may raise when the outside world fails (for example a file that cannot be read), and the user's handler decides whether to catch the exception, convert it to a failure, or abort; see the amendment.
 
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0020-add-compose-handlers-to-compose-effect-handlers.org][T-0020]] — implementation: Add compose-handlers to compose effect handlers
+# END TICKET LINKS
+
 * Related
 - [[file:0001-no-contracts.org][0001. No runtime contracts; tests check types]].
 - [[file:../features/state-effect.org][State effect]] (draft).

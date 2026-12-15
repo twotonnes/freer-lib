@@ -1,0 +1,31 @@
+#+TITLE: T-0022 Document compose-handlers in the effects manual
+:PROPERTIES:
+:ID: T-0022
+:STATUS: done
+:TYPE: chore
+:DATE: 2026-12-15
+:END:
+:FEATURE: handler-composition
+
+* Outcome
+scribblings/eff-monad/core.scrbl documents compose-handlers beside run with a defproc, its contract, prose on the bare-#f decline rule and the all-declined result, and a runnable example, in the file's existing style. make docs builds without warnings about the new entry, and CHANGELOG.md gets an entry if that file records user-visible additions.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../freer-monad.rkt][freer-monad.rkt]]
+- deliverable: [[file:../scribblings/eff-monad/core.scrbl][scribblings/eff-monad/core.scrbl]]
+- depends-on: [[file:T-0020-add-compose-handlers-to-compose-effect-handlers.org][T-0020]] — implementation: Add compose-handlers to compose effect handlers
+- required-by: [[file:T-0023-run-the-test-suite-for-compose-handlers.org][T-0023]] — test run: Run the test suite for compose-handlers
+- required-by: [[file:T-0024-correct-the-compose-handlers-contract-in-the-manual.org][T-0024]] — chore: Correct the compose-handlers contract in the manual
+# END TICKET LINKS
+
+* Result
+=scribblings/eff-monad/core.scrbl= gained a =compose-handlers= entry after =run= (57 lines): a =@defproc= with the full contract, prose for the four rules (tried in order; bare =#f= declines and the effect moves on; any other return answers and skips the rest; only bare =#f= declines, so =(pure #f)= is an answer; every handler declining, and no handlers at all, yield =#f=), and an =@examples= block in the file's existing shape.
+
+=make docs= exits 0 with no new warnings, and every example renders its real value. The examples first failed to render because =compiled/freer-monad_rkt.zo= predated T-0020; =make compile= fixed it. The tracked =docs/= HTML is rebuilt as expected.
+
+=CHANGELOG.md= got no entry: it records one set of changes per released version, and =design/decisions/0002-versioning-strategy.org= has the version set deliberately when a release is complete and tested. =compose-handlers= belongs in the next minor release's *Added* group at release time.
+
+The contract as written types the handler's return with =free?=, which excludes the =#f= the prose requires; T-0024 corrects it.
+
+* Notes

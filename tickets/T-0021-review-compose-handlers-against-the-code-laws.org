@@ -1,0 +1,37 @@
+#+TITLE: T-0021 Review compose-handlers against the code laws
+:PROPERTIES:
+:ID: T-0021
+:STATUS: done
+:TYPE: review-code
+:DATE: 2026-12-15
+:END:
+:FEATURE: handler-composition
+
+* Outcome
+compose-handlers and its tests in freer-monad.rkt are reviewed against the code laws and the semantic check: simple over complex, consistent with its neighbours' names and shapes, one meaning per name. Small defects are fixed in place without changing behaviour; anything that would need a behaviour change is reported instead. The review does not run the test suite.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../freer-monad.rkt][freer-monad.rkt]]
+- depends-on: [[file:T-0020-add-compose-handlers-to-compose-effect-handlers.org][T-0020]] — implementation: Add compose-handlers to compose effect handlers
+- required-by: [[file:T-0023-run-the-test-suite-for-compose-handlers.org][T-0023]] — test run: Run the test suite for compose-handlers
+# END TICKET LINKS
+
+* Result
+Reviewed =freer-monad.rkt= (definition and provide list) against =run=, =perform=, =bind=, and the handler neighbours in =task-handlers.rkt= and =benchmark/handlers.rkt=.
+
+Fixed in place, behaviour unchanged:
+
+- The =;; Type:= comment was wrong twice. =->* () (handler) handler= spells *optional* arguments, but the procedure is rest-argument, and it typed both the handler's return and the result as =Free=, which excludes the bare =#f= that means decline. It now reads the way the code does, in the same notation as =run= and =sequence=.
+- The body became =(ormap (lambda (handler) (handler desc k)) handlers)=: =ormap= is exactly "first non-=#f=", one form instead of a comprehension, from =racket/list= which the file already requires. The two-line comment about =for/first= went with the form it described; the durable rule now sits above the definition.
+- Tests untouched; none added.
+
+Verified with a scratch script that requires the module and mirrors the three test cases plus delegation order and a =run= round trip. The suite was not run.
+
+Reported, not fixed:
+
+- The new =scribblings/eff-monad/core.scrbl= entry states the handler contract with =free?=, which excludes =#f= and contradicts its own prose. Fixed under T-0024.
+- A composition that every handler declines yields bare =#f=, which =run= cannot consume: its =match= has no such clause, so the error is a match failure rather than the =unknown-description= error the neighbouring handlers raise. Changing either end changes tested behaviour; left as is.
+- No test checks the description reaching a handler, or a composed handler driven through =run=.
+
+* Notes

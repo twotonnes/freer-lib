@@ -1,0 +1,49 @@
+#+TITLE: T-0020 Add compose-handlers to compose effect handlers
+:PROPERTIES:
+:ID: T-0020
+:STATUS: done
+:TYPE: code
+:DATE: 2026-12-15
+:END:
+:FEATURE: handler-composition
+
+* Outcome
+freer-monad.rkt defines and provides compose-handlers, a rest-argument procedure taking zero or more handlers and returning one handler. Bare #f from a handler means it declined, so the effect goes to the next handler; the first non-#f return is the composition's return, and every handler declining yields #f. A Free such as (pure #f) is an answer and ends the chain. Checked by the module+ test cases in freer-monad.rkt and by raco test freer-monad.rkt being green.
+
+The user approved this shape; keep it:
+
+#+begin_src racket
+;; Type: (->* () ((-> Any (-> Any Free) Free)) (-> Any (-> Any Free) Free))
+(define (compose-handlers . handlers)
+  (lambda (desc k)
+    (for/first ([handler (in-list handlers)])
+      (handler desc k))))
+#+end_src
+
+Usage: =(run computation (compose-handlers try-lock try-parallel fallback))=.
+The tests sit beside it in the file's existing =module+ test= style and cover:
+bare =#f= forwards to the next handler; a =Free= such as =(pure #f)= is an
+answer that ends the chain; every handler declining yields =#f=. The full
+suite is run later by T-0023, not by this ticket.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/decisions/0003-pure-and-effectful-code.org][spec: 0003. Pure and effectful code are separated; handlers perform effects]]
+- deliverable: [[file:../freer-monad.rkt][freer-monad.rkt]]
+- implements: [[file:../freer-monad.rkt::compose-handlers][freer-monad.rkt §compose-handlers]]
+- required-by: [[file:T-0021-review-compose-handlers-against-the-code-laws.org][T-0021]] — review code: Review compose-handlers against the code laws
+- required-by: [[file:T-0022-document-compose-handlers-in-the-effects-manual.org][T-0022]] — chore: Document compose-handlers in the effects manual
+# END TICKET LINKS
+
+* Result
+=compose-handlers= is in =freer-monad.rkt=: provided at line 11 beside =run=, defined at lines 176-182 under its own banner comment, with three =test-case=s at 184-204 in the file's =module+ test= style.
+
+- Bare =#f= forwards the effect to the next handler.
+- A =Free= such as =(pure #f)= is an answer and ends the chain; the later handler is not called.
+- Every handler declining, and zero handlers, yield =#f=.
+
+One deliberate change from the shape recorded above: the body uses =for/or= where the approved snippet had =for/first=. In this Racket (v9.3) =for/first= yields the first body *value*, so a declining handler's =#f= ends the chain instead of forwarding it; =for/or= is the form that skips =#f= and yields =#f= when nothing answers. Checked directly: =(for/first ([i (in-list (list #f #t))]) i)= gives =#f=, =(for/or ...)= gives =#t=. A two-line comment above the definition says so.
+
+The tests were exercised in a scratch script against the real module. The full suite runs in T-0023; documentation is T-0022.
+
+* Notes
