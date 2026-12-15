@@ -426,15 +426,25 @@
 (measure-fixed! 'compile/eval-struct (lambda () (eval-fresh! stx-form)))
 (measure-fixed! 'compile/eval-empty (lambda () (eval-fresh! '(void))))
 
-;; raw dump
-(call-with-output-file "/tmp/opencode/record-bench-results.rktd"
-  (lambda (out)
-    (write (list (cons 'racket-version (version))
-                 (cons 'vm (system-type 'vm))
-                 (cons 'reps reps)
-                 (cons 'warmups warmups)
-                 (cons 'points (reverse all-rows)))
-           out))
-  #:exists 'replace)
+;; raw dump, beside this script (where the committed results file lives), so the
+;; path does not depend on which scratch directory the run happens to start in
+(define script-dir
+  (let-values ([(dir name must-be-dir?)
+                (split-path (variable-reference->module-source (#%variable-reference)))])
+    dir))
+(define results-file (build-path script-dir "record-bench-results.rktd"))
+
+;; the dump is data, not an assertion: a failed write must not fail the run
+(with-handlers ([exn:fail:filesystem?
+                 (lambda (e) (eprintf "results dump skipped: ~a~n" (exn-message e)))])
+  (call-with-output-file results-file
+    (lambda (out)
+      (write (list (cons 'racket-version (version))
+                   (cons 'vm (system-type 'vm))
+                   (cons 'reps reps)
+                   (cons 'warmups warmups)
+                   (cons 'points (reverse all-rows)))
+             out))
+    #:exists 'replace))
 
 (displayln "bench complete")

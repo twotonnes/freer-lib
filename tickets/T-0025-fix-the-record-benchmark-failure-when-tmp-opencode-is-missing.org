@@ -1,0 +1,20 @@
+#+TITLE: T-0025 Fix the record benchmark failure when /tmp/opencode is missing
+:PROPERTIES:
+:ID: T-0025
+:STATUS: done
+:TYPE: fix
+:DATE: 2026-12-15
+:END:
+:FEATURE: handler-composition
+
+* Outcome
+The record-type performance benchmark no longer fails the suite because its results directory does not exist: make test is green, and the benchmark still writes its results when a usable location is available. The compose-handlers feature's own checks stay untouched and passing.
+
+* Links
+# BEGIN TICKET LINKS
+- relates-to: [[file:T-0023-run-the-test-suite-for-compose-handlers.org][T-0023]] — test run: Run the test suite for compose-handlers
+# END TICKET LINKS
+
+* Result
+
+* Notes
