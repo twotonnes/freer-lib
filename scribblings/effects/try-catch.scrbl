@@ -6,18 +6,18 @@
              freer-lib))
 
 @(define try-catch-eval (make-base-eval))
-@interaction-eval[#:eval try-catch-eval (require freer-lib freer-lib/try-catch racket/match)]
+@interaction-eval[#:eval try-catch-eval (require freer-lib racket/match)]
 
 @title{Try-Catch Pattern}
 
-@defmodule[freer-lib/try-catch]
+@defmodule[freer-lib/src/try-catch]
 
 The try-catch pattern provides a mechanism for handling short-circuit failures in effectful computations. When a computation returns @racket[#f], the @racket[try] form captures this failure and allows an alternative computation to be executed instead.
 
 @defstruct*[try-failure-effect ([fallback free?]) #:transparent]{
   The description of a failure of @racket[try]: it carries the @racket[fallback] computation. Performed by @racket[try] when its computation answers @racket[#f]. Fields are accessed with @racket[try-failure-effect-fallback].
 
-  It is distinct from the @racket[failure-effect] of @racketmodname[freer-lib/effects/failure-effect]: @racket[catch] intercepts only this one. A task boundary intercepts it as well, so a failure inside a spawned task stays in the task's outcome instead of reaching the parent's @racket[catch]; see @secref["Tasks"] for the task effects. @racket[collect-par] performs it to turn a failing task outcome into a parent failure.
+  It is distinct from the @racket[failure-effect] of @racketmodname[freer-lib/src/effects/failure-effect]: @racket[catch] intercepts only this one. A task boundary intercepts it as well, so a failure inside a spawned task stays in the task's outcome instead of reaching the parent's @racket[catch]; see @secref["Tasks"] for the task effects. @racket[collect-par] performs it to turn a failing task outcome into a parent failure.
 }
 
 @defproc[(try [computation free?] [fallback free?]) free?]{

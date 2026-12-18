@@ -7,11 +7,11 @@
              freer-lib))
 
 @(define http-eval (make-base-eval))
-@interaction-eval[#:eval http-eval (require freer-lib freer-lib/effects/http-effect racket/match)]
+@interaction-eval[#:eval http-eval (require freer-lib racket/match)]
 
 @title{HTTP Requests}
 
-@defmodule[freer-lib/effects/http-effect]
+@defmodule[freer-lib/src/effects/http-effect]
 
 This module provides effects for performing HTTP network requests.
 

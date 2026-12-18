@@ -6,7 +6,7 @@
 
 @title{State}
 
-@defmodule[freer-lib/effects/state-effect]
+@defmodule[freer-lib/src/effects/state-effect]
 
 This module provides effects for a key-value store. The caller owns the store, a mutable hash, and reads and writes it through effects. The library ships only the effect descriptions and helpers. It ships no handler: the user writes one that answers @racket[read-state-effect] and @racket[write-state-effect] descriptions against the store, as with the environment effect. What happens when a key is missing is decided by the handler, not by the library.
 

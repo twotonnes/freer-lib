@@ -6,9 +6,9 @@
 
 @title{Tasks}
 
-@defmodule[freer-lib/effects/task-effect]
+@defmodule[freer-lib/src/effects/task-effect]
 
-Tasks describe work that may run concurrently: @racket[spawn] describes starting a computation as a task, @racket[await] waits for its outcome, and @racket[poll] checks without waiting. This module ships the effect descriptions, the outcome values tasks answer, and the fork/join operations built from the task effects. It ships no handler; the @racketmodname[freer-lib/task-handlers] module ships those.
+Tasks describe work that may run concurrently: @racket[spawn] describes starting a computation as a task, @racket[await] waits for its outcome, and @racket[poll] checks without waiting. This module ships the effect descriptions, the outcome values tasks answer, and the fork/join operations built from the task effects. It ships no handler; the @racketmodname[freer-lib/src/task-handlers] module ships those.
 
 A task's outcome is either a success with the task's final value or a failure with the failure value the task's own failure catching answered. A failure inside a task stays in its outcome: it does not reach the parent's @racket[catch].
 
@@ -64,7 +64,7 @@ A task's outcome is either a success with the task's final value or a failure wi
 
 @section{Task Handlers}
 
-@defmodule[freer-lib/task-handlers]
+@defmodule[freer-lib/src/task-handlers]
 
 This module ships the handlers that give the task effects their meanings. The parallel handler runs each spawned task on a parallel thread; the sequential handler runs each task inline at its first await, which makes a program deterministic for tests. The same program answers the same outcomes under both, except where the program depends on real-world timing.
 

@@ -15,9 +15,11 @@
   map-m)
 
 
-(require racket/match
-         racket/list
-         (for-syntax racket/base))
+(require
+  racket/bool
+  racket/match
+  racket/list
+  (for-syntax racket/base))
 
 (module+ test
   (require rackunit))
@@ -178,7 +180,14 @@
 ;; Implemented by tickets T-0020.
 (define (compose-handlers . handlers)
   (lambda (desc k)
-    (ormap (lambda (handler) (handler desc k)) handlers)))
+    (define result
+      (ormap (lambda (handler) (handler desc k)) handlers))
+
+    (displayln desc)
+    (when (false? result)
+        (displayln (format "No handler is defined for effect ~v" desc) (current-error-port)))
+
+    result))
 
 (module+ test
   (test-case "compose-handlers: should use the next handler when a handler returns bare #f"

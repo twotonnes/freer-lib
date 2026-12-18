@@ -10,7 +10,7 @@
 
 @title{Record Lenses}
 
-@defmodule[freer-lib/lens/record-lens]
+@defmodule[freer-lib/src/lens/record-lens]
 
 This module provides @racket[record/lens], which defines a rebellion typed
 record and generates a lens for every declared field, and
@@ -55,7 +55,7 @@ all its generated lenses.
 
   @examples[#:eval sl-eval
     (module employees racket/base
-      (require freer-lib/lens/record-lens)
+      (require freer-lib/src/lens/record-lens)
       (provide (record/lens-out employee))
       (record/lens employee (name age)))
 

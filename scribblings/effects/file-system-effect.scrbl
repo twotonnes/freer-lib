@@ -6,11 +6,11 @@
              freer-lib))
 
 @(define std-eval (make-base-eval))
-@interaction-eval[#:eval std-eval (require racket freer-lib freer-lib/effects/file-system-effect)]
+@interaction-eval[#:eval std-eval (require racket freer-lib)]
 
 @title{File System}
 
-@defmodule[freer-lib/effects/file-system-effect]
+@defmodule[freer-lib/src/effects/file-system-effect]
 
 This module provides effects for performing file system operations such as reading, writing, creating directories, and checking or deleting paths.
 

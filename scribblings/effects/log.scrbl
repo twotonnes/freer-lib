@@ -6,11 +6,11 @@
              freer-lib))
 
 @(define log-eval (make-base-eval))
-@interaction-eval[#:eval log-eval (require freer-lib freer-lib/effects/log-effect racket/match)]
+@interaction-eval[#:eval log-eval (require freer-lib racket/match)]
 
 @title{Logging}
 
-@defmodule[freer-lib/effects/log-effect]
+@defmodule[freer-lib/src/effects/log-effect]
 
 This module provides effects for logging messages at different severity levels.
 

@@ -10,7 +10,7 @@
 
 @title{Core Lens}
 
-@defmodule[freer-lib/lens/lens]
+@defmodule[freer-lib/src/lens/lens]
 
 This module provides the core lens abstraction — a composable pair of @emph{get}
 and @emph{set} functions that enables focused, immutable access into nested

@@ -1,19 +1,19 @@
 #lang racket
 
 (provide
-  (all-from-out "freer-monad.rkt")
-  (all-from-out "effects/main.rkt")
-  (all-from-out "try-catch.rkt")
-  (all-from-out "task-handlers.rkt")
-  (all-from-out "json/main.rkt")
-  (all-from-out "lens/main.rkt")
-  (all-from-out "iso/main.rkt"))
+  (all-from-out "src/freer-monad.rkt")
+  (all-from-out "src/effects/main.rkt")
+  (all-from-out "src/try-catch.rkt")
+  (all-from-out "src/task-handlers.rkt")
+  (all-from-out "src/json/main.rkt")
+  (all-from-out "src/lens/main.rkt")
+  (all-from-out "src/iso/main.rkt"))
 
 (require
-  "freer-monad.rkt"
-  "effects/main.rkt"
-  "try-catch.rkt"
-  "task-handlers.rkt"
-  "json/main.rkt"
-  "lens/main.rkt"
-  "iso/main.rkt")
+  "src/freer-monad.rkt"
+  "src/effects/main.rkt"
+  "src/try-catch.rkt"
+  "src/task-handlers.rkt"
+  "src/json/main.rkt"
+  "src/lens/main.rkt"
+  "src/iso/main.rkt")

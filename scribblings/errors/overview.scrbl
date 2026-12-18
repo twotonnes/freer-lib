@@ -18,7 +18,7 @@ The library has no @tt{Maybe} or @tt{Either} values. Errors are either effects (
 
 @subsection{The failure effect}
 
-The @racket[failure] procedure and the @racket[failure-effect] struct live in the module @racketmodname[freer-lib/effects/failure-effect]; see @secref["Failure Effect"] for their documentation.
+The @racket[failure] procedure and the @racket[failure-effect] struct live in the module @racketmodname[freer-lib/src/effects/failure-effect]; see @secref["Failure Effect"] for their documentation.
 
 There is no default handler. The handler that you pass to @racket[run] decides what a failure means.
 
@@ -43,10 +43,10 @@ Because the handler does not call @racket[k], the rest of the computation is ski
 
 @subsection{The abort effect}
 
-Module @racketmodname[freer-lib/effects/abort-effect] (documented under Standard Effects). @racket[(abort)] describes an immediate stop, with no message, by performing an @racket[abort-effect]. A handler that does not call @racket[k] ends the computation.
+Module @racketmodname[freer-lib/src/effects/abort-effect] (documented under Standard Effects). @racket[(abort)] describes an immediate stop, with no message, by performing an @racket[abort-effect]. A handler that does not call @racket[k] ends the computation.
 
 @examples[#:eval err-eval
-  (require freer-lib/effects/abort-effect)
+  (require freer-lib/src/effects/abort-effect)
 
   (define (check-positive x)
     (do-m [_ <- (if (negative? x) (abort) (return (void)))]
@@ -60,7 +60,7 @@ Module @racketmodname[freer-lib/effects/abort-effect] (documented under Standard
 
 @subsection{try and catch}
 
-Module @racketmodname[freer-lib/try-catch] (documented under Standard Effects). @racket[try] treats a @racket[#f] result as a failure. When the computation returns @racket[#f], @racket[try] performs a @racket[try-failure-effect] that carries the fallback computation. @racket[catch] intercepts that failure, discards the rest of the enclosed computation, and answers the fallback instead.
+Module @racketmodname[freer-lib/src/try-catch] (documented under Standard Effects). @racket[try] treats a @racket[#f] result as a failure. When the computation returns @racket[#f], @racket[try] performs a @racket[try-failure-effect] that carries the fallback computation. @racket[catch] intercepts that failure, discards the rest of the enclosed computation, and answers the fallback instead.
 
 A task boundary intercepts @racket[try-failure-effect] too: a failure inside a spawned task stays in the task's outcome and does not reach the parent's @racket[catch]. See @secref["Tasks"] for the task effects and their outcomes.
 

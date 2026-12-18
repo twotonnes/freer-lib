@@ -6,7 +6,7 @@ compile:
 	raco make -j 8 main.rkt
 
 test: clean
-	raco test -j 8 .
+	raco test -j 8 src 
 
 install: clean compile docs
 	raco pkg install --auto --link
@@ -17,7 +17,7 @@ docs:
 clean:
 	find . -type f -wholename "*/compiled/*" -delete
 
-build: clean test compile docs
+build: clean compile test docs
 
 benchmark:
 	raco make benchmark/run.rkt

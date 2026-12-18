@@ -10,7 +10,7 @@
 
 @title{Struct Lenses}
 
-@defmodule[freer-lib/lens/struct-lens]
+@defmodule[freer-lib/src/lens/struct-lens]
 
 This module provides @racket[struct/lens], a drop-in replacement for
 @racket[struct] that automatically generates a lens for every declared field,
@@ -54,7 +54,7 @@ with all its generated lenses.
 
   @examples[#:eval sl-eval
     (module persons racket/base
-      (require freer-lib/lens/struct-lens)
+      (require freer-lib/src/lens/struct-lens)
       (provide (struct/lens-out person))
       (struct/lens person (name age) #:transparent))
 

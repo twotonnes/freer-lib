@@ -10,7 +10,7 @@
 
 @title[#:tag "Failure Effect"]{Failure Effect}
 
-@defmodule[freer-lib/effects/failure-effect]
+@defmodule[freer-lib/src/effects/failure-effect]
 
 The failure effect allows computations to signal failure with an error message. This is useful for error handling and control flow in effectful computations.
 

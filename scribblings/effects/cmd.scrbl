@@ -6,11 +6,11 @@
              freer-lib))
 
 @(define cmd-eval (make-base-eval))
-@interaction-eval[#:eval cmd-eval (require freer-lib freer-lib/effects/cmd-effect racket/match)]
+@interaction-eval[#:eval cmd-eval (require freer-lib racket/match)]
 
 @title{System Commands}
 
-@defmodule[freer-lib/effects/cmd-effect]
+@defmodule[freer-lib/src/effects/cmd-effect]
 
 This module provides effects for executing shell commands and capturing their output.
 

@@ -6,11 +6,11 @@
              freer-lib))
 
 @(define abort-eval (make-base-eval))
-@interaction-eval[#:eval abort-eval (require freer-lib freer-lib/effects/abort-effect racket/match)]
+@interaction-eval[#:eval abort-eval (require freer-lib racket/match)]
 
 @title{Abort Effect}
 
-@defmodule[freer-lib/effects/abort-effect]
+@defmodule[freer-lib/src/effects/abort-effect]
 
 The abort effect allows computations to signal immediate termination without producing a value.
 

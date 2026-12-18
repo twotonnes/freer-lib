@@ -10,10 +10,10 @@
 
 @title{Common Lenses}
 
-@defmodule[freer-lib/lens/common-lenses]
+@defmodule[freer-lib/src/lens/common-lenses]
 
 This module provides ready-made lenses for common Racket data structures,
-built on top of @racketmodname[freer-lib/lens/lens].
+built on top of @racketmodname[freer-lib/src/lens/lens].
 
 @defproc[(hash-lens [key any/c]) lens?]{
   Returns a lens that focuses on the value associated with @racket[key] in a
