@@ -180,14 +180,7 @@
 ;; Implemented by tickets T-0020.
 (define (compose-handlers . handlers)
   (lambda (desc k)
-    (define result
-      (ormap (lambda (handler) (handler desc k)) handlers))
-
-    (displayln desc)
-    (when (false? result)
-        (displayln (format "No handler is defined for effect ~v" desc) (current-error-port)))
-
-    result))
+    (ormap (lambda (handler) (handler desc k)) handlers)))
 
 (module+ test
   (test-case "compose-handlers: should use the next handler when a handler returns bare #f"
