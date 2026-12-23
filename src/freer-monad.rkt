@@ -266,7 +266,7 @@
 ;; mapM and sequence implementation
 ;; ============================================================
 
-;; Type: (-> (Listof Free) [(Listof Any)] Free)
+;; Type: (-> [Free a] Free [a])
 (define (sequence l [acc '()])
   (if (empty? l)
       (return (reverse acc))
