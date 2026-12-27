@@ -1,0 +1,42 @@
+#+TITLE: T-0038 Review the prism implementation plan against the code laws
+:PROPERTIES:
+:ID: T-0038
+:STATUS: done
+:TYPE: review-code
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+implementation-plan/features/prism.org is reviewed against the code laws and the semantic check: simplicity over complexity, consistency over inconsistency, few over many, one meaning per name, names in the neighbours' words, and shapes that follow their meaning. The reviewer fixes the plan's wording itself and reports anything that would change the plan's meaning or the spec. ticket check passes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/prism.org][implementation plan: Prisms implementation plan]]
+- required-by: [[file:T-0034-implement-core-prisms.org][T-0034]] — implementation: Implement core prisms
+- related: [[file:T-0039-fix-the-lens-compose-argument-order-documentation.org][T-0039]] — fix: Fix the lens-compose argument-order documentation
+# END TICKET LINKS
+
+* Result
+
+Review completed by the parent-spawned reviewer (plan-laws-reviewer) on
+2026-12-26; handoff relayed by the parent orchestrator. The accepted plan
+implementation-plan/features/prism.org was reviewed against the code laws
+and the semantic check, all line citations were verified, and the plan's
+pseudo-code was run in a scratch file (58 checks, all pass; file deleted).
+Wording-only fixes are in the working tree of the plan, with no meaning or
+spec change: two line citations corrected (root main.rkt iso lines are 10
+and 19; the double iso is iso/main.rkt:31), coverage row 7 now names both
+no-match branches, and the transparency rationale was reworded. No findings
+that change the plan's meaning or the spec. One out-of-scope finding was
+reported to the user and not fixed by the reviewer:
+scribblings/lens/core.scrbl describes lens-compose argument order contrary
+to the code. The orchestrator confirmed it directly: (lens-compose
+first-lens second-lens) applies the first argument first (Racket's foldl
+passes the element as compose-lens's first argument), so the doc's "applies
+l2 first" and "the first lens is the innermost" are wrong. A fix ticket was
+created for after the prism feature lands; the same wrong claim in
+research/traversals.org is named in that ticket. ticket check passes. Set
+done by the orchestrator per the normal handoff rules.
+
+* Notes

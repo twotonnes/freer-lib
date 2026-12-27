@@ -32,6 +32,8 @@ We will use Option B.
 * Tickets
 # BEGIN TICKET LINKS
 - [[file:../../tickets/T-0020-add-compose-handlers-to-compose-effect-handlers.org][T-0020]] — implementation: Add compose-handlers to compose effect handlers
+- [[file:../../tickets/T-0026-research-traversals-and-lens-prism-composition.org][T-0026]] — research: Research traversals and lens-prism composition
+- [[file:../../tickets/T-0027-research-optics-with-effects-through-the-freer-monad.org][T-0027]] — research: Research optics with effects through the freer monad
 # END TICKET LINKS
 
 * Related

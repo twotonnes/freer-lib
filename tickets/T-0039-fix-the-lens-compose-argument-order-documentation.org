@@ -1,0 +1,44 @@
+#+TITLE: T-0039 Fix the lens-compose argument-order documentation
+:PROPERTIES:
+:ID: T-0039
+:STATUS: done
+:TYPE: fix
+:DATE: 2026-12-26
+:END:
+
+* Outcome
+scribblings/lens/core.scrbl's lens-compose description matches the code: the first argument applies first and is the outermost lens, verified against src/lens/lens.rkt (Racket's foldl passes the element as compose-lens's first argument; (lens-compose first-lens second-lens) views 2 on '((1 2) (3 4 5)), not 3). The same wrong claim in research/traversals.org (lens-compose lists optics from innermost to outermost) is corrected there too. Found by the T-0038 reviewer; scheduled after the prism feature lands, so the future prism manual takes argument order from the code.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../research/traversals.org][research: Traversals and lens-prism composition]]
+- input: [[file:../scribblings/lens/core.scrbl][scribblings/lens/core.scrbl]]
+- input: [[file:../src/lens/lens.rkt][src/lens/lens.rkt]]
+- relates-to: [[file:T-0038-review-the-prism-implementation-plan-against-the-code-laws.org][T-0038]] — review code: Review the prism implementation plan against the code laws
+# END TICKET LINKS
+
+* Result
+
+Fixed on 2026-12-26, scheduled after the prism close-out per the user.
+Two documents edited, no code:
+- scribblings/lens/core.scrbl: the lens-compose prose now matches the code
+  (the chain applies l1 first; the first lens is the outermost; each later
+  lens focuses inside the value the previous one reaches), and the example
+  binding was renamed first-of-second to second-of-first, which is what the
+  composed lens actually focuses (view gives 2, set gives '((1 99) (3 4 5))).
+- research/traversals.org: the findings bullet now states that lens-compose
+  applies its first argument first (first lens outermost), citing
+  src/lens/lens.rkt and Racket's foldl element-first argument order, and
+  notes the manual's contrary wording was corrected under this ticket.
+Verification: raco scribble on the full manual built to a temp directory
+with exit 0, so the renamed example evaluated cleanly; a repo-wide grep
+confirms no remaining "innermost" claim in design, research,
+implementation-plan, test-plan, scribblings or src. Temp output deleted.
+For the record: no separate review-code pass was run for this doc-only
+change, per the parent orchestrator's instruction to work it now; the change
+is prose-only and verified by the doc build and the direct code check
+recorded in the Outcome. Executed directly in the orchestrator session (no
+subagent tool available), following the code-writing skill (a change without
+tests: no tests written or run).
+
+* Notes

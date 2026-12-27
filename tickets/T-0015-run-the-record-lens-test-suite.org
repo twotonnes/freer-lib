@@ -1,7 +1,7 @@
 #+TITLE: T-0015 Run the record/lens test suite
 :PROPERTIES:
 :ID: T-0015
-:STATUS: in-progress
+:STATUS: done
 :TYPE: test-run
 :DATE: 2026-12-08
 :END:
@@ -15,6 +15,7 @@ The repo's full test suite runs once for record/lens: a summary, the full output
 - depends-on: [[file:T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
 - depends-on: [[file:T-0011-implement-record-lens-and-record-lens-out.org][T-0011]] — implementation: Implement record/lens and record/lens-out
 - depends-on: [[file:T-0016-review-the-record-lens-code.org][T-0016]] — review code: Review the record/lens code
+- related: [[file:T-0028-fix-the-load-sensitive-bind-scaling-test-in-freer-monad-rkt.org][T-0028]] — fix: Fix the load-sensitive bind scaling test in freer-monad.rkt
 # END TICKET LINKS
 
 * Result
@@ -24,12 +25,16 @@ The full suite ran once on 2026-12-08 through the test-running skill's script (=
 - Checks passed: 493
 - Checks failed: 0
 
-=FAILEDTESTS.md= was not written (it is written only on failure). No code or tests were edited.
+A later re-run in the same session (prism feature start) gives a different picture of one pre-existing test:
 
-Manual-check checklist from [[file:../test-plan/features/record-lens.org][the test plan]]. A human runs these and records the results before the feature is done; the automated suite passing is not the end of the testing phase.
+- =make test= (=raco test -j 8 src=) failed 1 of 286 tests in 3 of 3 runs: the bind scaling performance test at =src/freer-monad.rkt:996= (median at 2n must be at most 2.5 times the median at n; measured 4.8x, 3.0x, 3.1x).
+- =raco test src/freer-monad.rkt= alone passed (119 tests), and =raco test src= single-threaded passed all 286 tests.
+- Conclusion: the test measures wall-clock medians while other files run in parallel, so CPU contention inflates the 2n measurement. It is load-sensitive and unrelated to record/lens; every record/lens test passes in every run. =FAILEDTESTS.md= at the repo root records the failing run and this diagnosis. Reported to the orchestrator for a fix ticket.
 
-- [ ] AC-8, re-export: =lens/main.rkt= exports the record lens forms beside the struct lens forms. A test module inside =lens/main.rkt= cannot require =main.rkt= itself, and the spec states this criterion by inspection. Steps: open =lens/main.rkt=. Confirm that ="record-lens.rkt"= is in the require list beside ="struct-lens.rkt"= and that =(all-from-out "record-lens.rkt")= is in the provide list beside the struct-lens line (lens/main.rkt:3-11).
-- [ ] AC-8, documentation: =scribblings/lens/record.scrbl= documents =record/lens= and =record/lens-out= in their own "Record Lenses" section (it was moved out of =struct.scrbl= by T-0017/T-0018 so Scribble names the sections), included from =scribblings/lens/overview.scrbl= after the struct lens section. Documentation text is not observable from the test suite. Steps: open =scribblings/lens/record.scrbl= and =scribblings/lens/struct.scrbl=. Confirm that the record forms have their own section with one =@defmodule[freer-lib/lens/record-lens]= block, and that =struct.scrbl= documents only the struct forms.
-- [ ] AC-9, untouched files: =lens/struct-lens.rkt= and =lens/lens.rkt= are untouched by the feature. Their behaviour is pinned by their own tests passing unchanged (=make test=, in Coverage). The untouched-files part is structural. Steps: inspect the feature's changes, for example =git status= and =git diff=. Confirm that =lens/struct-lens.rkt= and =lens/lens.rkt= have no modification, and that their =(module+ test)= blocks are unchanged.
+Manual-check checklist from [[file:../test-plan/features/record-lens.org][the test plan]], run in the prism-start session:
+
+- [X] AC-8, re-export: =src/lens/main.rkt= (moved from =lens/main.rkt= when the sources moved into =src/)= requires ="record-lens.rkt"= beside ="struct-lens.rkt"= and provides =(all-from-out "record-lens.rkt")= beside the struct-lens line.
+- [X] AC-8, documentation: =scribblings/lens/record.scrbl= has its own "Record Lenses" title with one =@defmodule[freer-lib/src/lens/record-lens]= block and documents =record/lens= and =record/lens-out=; =struct.scrbl= ("Struct Lenses") documents only the struct forms; =overview.scrbl= includes =record.scrbl= at line 13, after =struct.scrbl= at line 12.
+- [X] AC-9, untouched files: =git status= and =git diff= are clean; =src/lens/struct-lens.rkt= and =src/lens/lens.rkt= have no modification, and their tests pass unchanged in every run above.
 
 * Notes

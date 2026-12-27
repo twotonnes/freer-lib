@@ -1,0 +1,220 @@
+#+TITLE: Optics with effects through the freer monad
+
+:PROPERTIES:
+:DATE: 2026-12-26
+:STATUS: final
+:END:
+
+* Question
+
+The user asked how the optics (lens, iso, prism) could work together with the
+freer monad implementation in src/freer-monad.rkt when reading or writing the
+focused data performs effects. This document reads the freer monad and the
+effect implementations, lays out the possible designs with their costs, and
+gives a recommendation. It informs the prism spec and a possible later spec
+for effectful optics. It changes no code.
+
+* Summary
+
+The freer monad fits effectful optics cleanly, because decision 0003 already
+separates describing effects from performing them. An optic operation whose
+read or write performs an effect can be pure code that returns a Free value;
+a handler performs the effect. The queue-based bind in src/freer-monad.rkt
+runs 100000 nested binds without stack growth, so deep effectful compositions
+are safe.
+
+Three designs are possible. (A) Keep the optics pure and sequence the effects
+around them in =do-m=, using the existing effects such as state and failure.
+(B) Add effectful optic structs beside the pure ones, whose functions return
+Free values, with monadic operations built on =>>=. (C) Rewrite every optic
+to be monadic.
+
+Recommendation: A now, B when a use case appears, not C. A needs no new code
+and fits decision 0003. B is the design to take when the same effectful
+read-write pattern around one optic repeats in many places. C rewrites
+working features and blurs the pure and effectful separation.
+
+* Findings
+
+** How the freer monad works
+
+Read in src/freer-monad.rkt, not inferred.
+
+- =(struct pure (value))= and =(struct impure (description k queue))=, both
+  transparent. =return= builds a =pure=. =perform= builds an =impure= that
+  holds an effect description and a continuation.
+- =>>= (bind)= applies the function when the computation is pure, and appends
+  it to the continuation queue when the computation is waiting. The queue is
+  a tree of =leaf= and =node=; =resume= drains it in order. The tests run
+  100000 nested binds to completion without stack growth (test "bind: should
+  run to completion when 100000 binds are nested to the left on one effect").
+- =run= hands each effect description and its continuation to a handler. The
+  handler returns a Free value and =run= continues with it. Handlers are the
+  only code that performs effects (decision 0003, items 1 and 2).
+- =compose-handlers= chains handlers; a handler declines by returning bare
+  =#f=. One run can mix several effects.
+- The monad laws are tested: left identity, right identity, associativity,
+  each with effect traces.
+- =do-m=, =sequence= and =map-m= give the sequencing forms.
+
+** How the effects work
+
+Read in src/effects/, not inferred.
+
+- The state effect (src/effects/state-effect.rkt) describes reads and writes
+  with =read-state= and =write-state=, which build descriptions with
+  =perform=. Its handler owns a mutable store that the caller creates with
+  =make-state-store=. This is decision 0003 item 3: the owner of a handler
+  owns the state it uses.
+- The failure effect (src/effects/failure-effect.rkt) describes a failure
+  with =failure=. Decision 0003 item 4 says a lookup that finds nothing is a
+  failure, not an exception.
+- Today a partial focus raises instead. =hash-lens= views with =hash-ref=,
+  and its test expects an exception for a missing key
+  (src/lens/common-lenses.rkt). An effectful read gives partial focus the
+  principled path that decision 0003 asks for.
+
+** What "effects to read or write the data" means here
+
+Inferred from the two readings above. Two different situations hide behind
+one phrase, and they point at different designs:
+
+1. The whole structure lives behind a handler. Reading it means =read-state=,
+  writing it back means =write-state=. The optic itself can stay pure; the
+  effects sit around it in the program.
+2. The optic's own read or write performs an effect. Examples: a field that
+  must be fetched over http, a focus whose lookup can fail, a prism whose
+  match must parse or validate with a lookup. Here the optic's functions
+  themselves return Free values.
+
+** Why the freer monad fits effectful optics
+
+Inferred from the readings above.
+
+- An optic operation that returns a Free value is pure code in the sense of
+  decision 0003: it describes effects and performs none. The handler performs
+  them. So effectful optics need no exception to the project's rules.
+- Effectful composition sequences with =>>=. Because bind is queue-based and
+  tested to 100000 nested binds, composing many effectful optics does not
+  grow the stack.
+- =compose-handlers= lets one run handle the optic's effects alongside the
+  program's other effects.
+- A prism's "no match" is the optic's normal partiality, not incorrect
+  program state. It should stay a plain value inside the Free monad (for
+  example =#f=), not a =failure=. The failure effect is for incorrect program
+  state (decision 0003 item 4).
+
+** Laws for effectful optics
+
+Inferred. The pure lens laws are tested in src/lens/lens.rkt (get-set,
+set-get, set-set). For an effectful optic the same laws can be stated only
+relative to a handler: running the law's left side and right side under the
+same handler must give equal results and equal effect traces. When the
+optic's functions return pure values, the monadic laws reduce to the pure
+laws. A spec for effectful optics must state which handler assumptions each
+law needs, because an effectful set followed by an effectful view performs
+both effects.
+
+* Scenarios
+
+** Scenario A: keep the optics pure, sequence the effects around them
+
+What it takes: no new optic code. The program reads the structure with an
+effect, applies the pure optic, and writes the result back, in =do-m=. For
+example, with the state effect: read the structure, =over-l= with the update
+function, write it back.
+
+Gains: no new code. The optics stay simple and their laws stay pure and
+easy to test. Fits decision 0003 exactly. Works today with the existing
+effects.
+
+Costs: the user writes the read-modify-write sequencing by hand at every use
+site. The pattern does not reuse across sites. Situation 2 above (the optic's
+own read performs an effect) does not fit this scenario.
+
+** Scenario B: effectful optic structs beside the pure ones
+
+What it takes: add a struct per optic whose functions return Free values, for
+example an effectful lens with =get : s -> Free a= and
+=set : v -> s -> Free s=. Add monadic operations (=view=, =set=, =over=)
+built on =>>=. Lift a pure optic into an effectful one by wrapping its
+functions' results in =return=, so composition logic is written once.
+Composition sequences the functions with =>>=.
+
+Gains: the effectful read-write pattern becomes a reusable value. Situation 2
+fits. Pure optics keep working unchanged. The queue-based bind keeps deep
+compositions safe.
+
+Costs: a second optic hierarchy next to the first, with its own operations
+and its own laws to state and test. Naming and module placement need
+decisions. The laws need handler assumptions (see above).
+
+** Scenario C: rewrite every optic to be monadic
+
+What it takes: change =lens=, =iso= and the coming =prism= so their functions
+return Free values, wrap every pure result in =return=, and rewrite
+struct-lens, record-lens, common-lenses and their tests.
+
+Gains: one hierarchy; no lifting adapter.
+
+Costs: rewrites working features and their tests. Every pure use pays the
+=return= wrapping. Blurs the line between pure and effectful code that
+decision 0003 draws and that the current tests rely on.
+
+Risk: high. This is a rewrite, not a feature.
+
+* Recommendation
+
+Take scenario A now. It needs no new code, it fits decision 0003, and it
+covers situation 1, which is the common case when data lives behind a
+handler-owned store.
+
+Take scenario B when a concrete use case appears. The trigger: the same
+effectful read-write pattern around one optic repeats in many places, or an
+optic's own read or write must perform an effect (situation 2). Design B then
+as structs beside the pure ones, with a lifting adapter from pure optics, and
+state the laws relative to a handler.
+
+Do not take scenario C. It rewrites working features to gain a uniformity
+that scenario B provides with an adapter.
+
+For the prism spec: a prism's match and build stay pure this pass. If a later
+spec makes them effectful, "no match" stays a plain value inside the Free
+monad, not a =failure=.
+
+Limits: this document reads the code and decision 0003. It runs no
+experiments, and there are no measurements. The law statements for effectful
+optics are proposals, not established results.
+
+* Open questions
+
+1. When effectful optics arrive, does each optic get its own effectful struct
+   (an effectful lens, an effectful prism), or is there one generic wrapper
+   around any pure optic?
+2. Where do effectful optics live: src/lens/ beside the pure optics, or a new
+   module that requires both the optics and the freer monad?
+3. Which handler assumptions does each effectful law need? This must be
+   answered in the spec that proposes effectful optics, not before.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../tickets/T-0027-research-optics-with-effects-through-the-freer-monad.org][T-0027]] — research: Research optics with effects through the freer monad
+- [[file:../tickets/T-0029-write-the-prism-spec.org][T-0029]] — spec: Write the prism spec
+# END TICKET LINKS
+
+* Related
+
+- [[file:traversals.org][Research: traversals and lens-prism composition]]
+  (ticket T-0026). Its open question 2 asks whether a traversal stores its
+  foci as a list or as a fold; a fold composes better with the effectful
+  designs in this document.
+- Prism spec: design/features/prism.org (draft, ticket T-0029).
+- [[file:../design/decisions/0003-pure-and-effectful-code.org][Decision 0003.
+  Pure and effectful code are separated; handlers perform effects]].
+- [[file:../design/decisions/0001-no-contracts.org][Decision 0001. No runtime
+  contracts]].
+- [[file:../design/features/state-effect.org][Spec: state effect]] (draft),
+  the effect this document uses in its examples.
+- src/freer-monad.rkt, src/effects/state-effect.rkt,
+  src/effects/failure-effect.rkt, src/lens/lens.rkt,
+  src/lens/common-lenses.rkt: the code this document reads.

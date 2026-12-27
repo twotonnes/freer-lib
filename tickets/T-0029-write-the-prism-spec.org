@@ -1,0 +1,41 @@
+#+TITLE: T-0029 Write the prism spec
+:PROPERTIES:
+:ID: T-0029
+:STATUS: done
+:TYPE: spec
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+design/features/prism.org exists with STATUS accepted. It specs core prisms beside the existing lenses and isos: constructing a prism from a match function and a build function, with a unique no-match sentinel (named no-match, distinct from every focusable value including #f) that the match function and preview-p return on no match; viewing (preview-p), building (review-p), and modifying (over-p, set-p) through a prism, with their behavior on no match; the two prism laws and the three modifying laws; composition of two prisms (compose-prism, prism-compose) and of a prism with an iso in either order, which yields a prism and needs no traversal because an iso is reversible. Lens-prism composition stays deferred to the future traversal feature; traversals and effectful optics are out of scope this pass per the user's decision. Informed by research/traversals.org (T-0026) and research/effectful-optics.org (T-0027), linked as inputs. Revised 2026-12-26 per the user's decisions: sentinel replaces #f, over-p/set-p added, prism-iso composition added.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../research/effectful-optics.org][research: Optics with effects through the freer monad]]
+- input: [[file:../research/traversals.org][research: Traversals and lens-prism composition]]
+- input: [[file:../src/iso/main.rkt][src/iso/main.rkt]]
+- input: [[file:../src/lens/lens.rkt][src/lens/lens.rkt]]
+- deliverable: [[file:../design/features/prism.org][spec: Prisms]]
+- depends-on: [[file:T-0026-research-traversals-and-lens-prism-composition.org][T-0026]] — research: Research traversals and lens-prism composition
+- depends-on: [[file:T-0027-research-optics-with-effects-through-the-freer-monad.org][T-0027]] — research: Research optics with effects through the freer monad
+- required-by: [[file:T-0031-write-the-prism-implementation-plan.org][T-0031]] — implementation plan: Write the prism implementation plan
+# END TICKET LINKS
+
+* Result
+
+ACCEPTED by the user on 2026-12-26 (revision 2); design/features/prism.org
+STATUS set to accepted and this ticket set done. Revision 2 was handed over
+on 2026-12-26 with STATUS draft. Changes from revision 1, per the user's
+decisions: (1) the no-match result is a unique sentinel named no-match,
+distinct from every focusable value including #f, replacing #f; (2) over-p
+and set-p added with no-match behavior and three modifying laws; (3)
+prism-iso composition added in either order after verifying from
+research/traversals.org and src/iso/main.rkt that an iso is total in both
+directions, so the composition yields a prism and needs no traversal;
+(4) lens-prism composition stays deferred to the future traversal feature.
+The ticket Outcome was updated to match the revision. Executed directly in
+the orchestrator session (no subagent tool available), following the
+spec-writing skill.
+
+* Notes

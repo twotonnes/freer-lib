@@ -981,9 +981,10 @@
       (define times
         (for/list ([i 9])
           (collect-garbage)
-          (define start (current-inexact-milliseconds))
+          ;; CPU time, not wall time: under raco test -j wall time includes descheduling by sibling test processes.
+          (define start (current-process-milliseconds))
           (define result (run (nested depth) h))
-          (define elapsed (- (current-inexact-milliseconds) start))
+          (define elapsed (- (current-process-milliseconds) start))
           (check-equal? result depth)
           elapsed))
       (list-ref (sort times <) 4))

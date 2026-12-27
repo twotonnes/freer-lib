@@ -1,0 +1,40 @@
+#+TITLE: T-0037 Review the prism implementation plan tickets
+:PROPERTIES:
+:ID: T-0037
+:STATUS: done
+:TYPE: review
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+The ticket set for the accepted prism implementation plan is consistent: one ticket per pipeline step, links correct, queue in order, ticket check passes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/prism.org][implementation plan: Prisms implementation plan]]
+# END TICKET LINKS
+
+* Result
+
+Reviewed the accepted implementation plan implementation-plan/features/prism.org (STATUS accepted) and its ticket set: T-0031 through T-0038 from `ticket for-doc`, plus their dependents (all inside the set; T-0028 is a dependency of T-0036, not a dependent, so out of scope). Per-ticket answers, in the order still-needed / needs-changing / needs-splitting / more-tickets:
+
+- T-0031 (implementation-plan, done): yes / no / no / no. Historical record of the accepted plan.
+- T-0032 (test-plan, done): yes / no / no / no. Completed concurrently with this review: the user accepted test-plan/features/prism.org and the ticket was set done with a Result. Outcome and links match spec and plan.
+- T-0033 (tests, done): yes / yes / no / no. Changed by this review while it was todo: outcome now names src/prism/main.rkt and the single skeleton module (was plural "source files" / "skeleton modules", drifting from the plan's one-module direction); added input test-plan/features/prism.org, which the outcome covers. It then completed concurrently; its Result matches the revised outcome. No split: moving the skeleton into the code ticket would cycle against the tests-first ordering.
+- T-0034 (code, todo): yes / yes / no / no. Changed: added the five deliverable links the plan names (src/prism/main.rkt, root main.rkt, scribblings/prism/overview.scrbl, scribblings/prism/core.scrbl, scribblings/manual.scrbl); it had none, so `done` would have verified nothing (record/lens precedent T-0011, T-0013). Depends-on T-0038 confirmed present. No split.
+- T-0035 (review-code, todo): yes / no / no / no.
+- T-0036 (test-run, todo): yes / yes / no / no. Changed: added input test-plan/features/prism.org, which the outcome reads for the manual-check checklist (same point T-0013 raised for T-0015). Depends-on T-0028, T-0032, T-0035 correct.
+- T-0037 (this review): yes / no / no / no.
+- T-0038 (review-code of the plan, in-progress): yes / no / no / no. Observation for the orchestrator: the skill sequences the plan's review-code pass "after its ticket review", but no edge encodes that and both reviews run in parallel per T-0030's recorded design; T-0034 is gated on T-0038 only. With T-0032 and T-0033 now done, T-0038 is T-0034's last unfinished dependency, so this review's changes are already in place before T-0034 can start; confirm T-0038 finishes before T-0034 is picked.
+
+Queue unchanged (in progress: T-0037, T-0038; ready: T-0028; T-0034 waits on T-0038, the rest on their dependencies). No tickets added, split, canceled, deleted, or moved; none set to done or accepted by this review. `ticket sync` run (0 generated files changed); `ticket check` passes (OK: 38 tickets).
+
+Orchestrator confirmation (2026-12-26): handoff relayed by the parent
+orchestrator. Open item 1 confirmed: T-0038 finished before T-0034 was
+picked. The reviewer's consistency fixes are in place (T-0033 outcome and
+test-plan input; T-0034's five deliverable links, which overlap with links
+the orchestrator had already added; T-0036's test-plan input). Set done per
+the normal handoff rules.
+
+* Notes

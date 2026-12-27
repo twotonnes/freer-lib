@@ -1,0 +1,46 @@
+#+TITLE: T-0035 Review the prism code
+:PROPERTIES:
+:ID: T-0035
+:STATUS: done
+:TYPE: review-code
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+The prism code change is reviewed against the code laws and the semantic check after the code lands: the prism module, the re-exports, and the manual section. The reviewer fixes small defects itself and reports anything that would change behaviour. Findings in the ticket Result. ticket check passes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/prism.org][spec: Prisms]]
+- input: [[file:../implementation-plan/features/prism.org][implementation plan: Prisms implementation plan]]
+- depends-on: [[file:T-0034-implement-core-prisms.org][T-0034]] — implementation: Implement core prisms
+- required-by: [[file:T-0036-run-the-prism-test-suite.org][T-0036]] — test run: Run the prism test suite
+# END TICKET LINKS
+
+* Result
+Reviewed =src/prism/main.rkt= (prism struct, no-match sentinel, =preview-p=, =review-p=, =over-p=, =set-p=, =compose-prism=, =prism-compose=, =compose-prism-iso=, =compose-iso-prism=, and the 19-case =module+ test= block), the root =main.rkt= re-export, =scribblings/prism/overview.scrbl=, =scribblings/prism/core.scrbl=, and the =scribblings/manual.scrbl= include, against the code laws, the semantic check, and the accepted spec, implementation plan and test plan.
+
+Verified: =raco make src/prism/main.rkt= is clean and =raco test src/prism/main.rkt= passes all 19 tests. The code matches the plan's pseudo-examples verbatim: optic-first argument order, =eq?= against the exported =no-match= constant, private unexported =no-match-sentinel= constructor, =compose-prism= mirroring =compose-lens=, =prism-compose= mirroring =lens-compose= verbatim, =iso-to=/=iso-from= reused, no contracts, no effects. A scratch script (deleted after use) confirmed Racket's =foldl= passes the element as the composition's first argument, so =prism-compose= applies its first argument first (the outermost prism): core.scrbl's =prism-compose= wording is correct, and the contrary claim in the lens manual is T-0039's fix, not this change's. =src/lens/= and =src/iso/main.rkt= are unmodified (AC-9); the re-export sits beside the iso lines and the manual includes the prism section after the lens include, with all ten bindings documented under =@defmodule[freer-lib/src/prism/main]= (AC-8 manual checks pass). The 19 test cases match the test plan's cases, names and checks.
+
+Fixed in place: nothing. No code defect found; no behaviour changed; no test weakened, skipped or deleted.
+
+Reported, not fixed:
+
+- The =iso?=/=iso= cross-reference warnings in the doc build are acceptable as-is, not a defect. The accepted plan explicitly keeps iso documentation out of scope; the two defproc signatures name =iso?= because that is what the procedures take, and the examples evaluate (the build succeeds with warnings only). Silencing the warnings by weakening the signatures to =any/c= would make the manual say something false. A future iso-documentation ticket clears them.
+- Test case 4 checks =no-match= against a representative subset (=#f=, =1=, ='x=, =(some 1)=) where the test plan says "any focused value used in the cases"; cases 16 and 19 run supersets of the plan's value lists. No behaviour change; test content belongs to the tests ticket, so left as written.
+- =scribblings/manual.scrbl= mixes CRLF and LF line endings; the mixing pre-exists at HEAD (the effects and errors include lines) and the new prism include line is LF-only. Cosmetic; left alone.
+- Minor document nit, out of scope: the test plan cites the double iso at =iso/main.rkt:30=; it is at line 31.
+
+Left alone on purpose: the private =no-match-sentinel= struct (the plan's chosen representation of requirement 2), the =../iso/main.rkt= require inside =module+ test= (mirrors =iso/main.rkt='s own test block), and =compose-prism-iso='s unguarded =iso-to= (an iso is total in both directions, requirement 7 puts foreign-value behaviour on the user's functions, and the plan's pseudo-example is identical). ticket check passes.
+
+Orchestrator confirmation (2026-12-26): handoff relayed by the parent
+orchestrator. No behavior-changing defects, so T-0034 stays closed (no
+reopen). The reviewer's reported items are noted: the iso cross-reference
+warnings stay as-is (a future iso-docs ticket clears them); the test plan's
+iso/main.rkt:30 citation (actually line 31) and the manual.scrbl mixed line
+endings are cosmetic and pre-existing, flagged to the parent orchestrator.
+The lens-manual lens-compose wording bug is confirmed as T-0039's scope.
+Set done per the normal handoff rules.
+
+* Notes

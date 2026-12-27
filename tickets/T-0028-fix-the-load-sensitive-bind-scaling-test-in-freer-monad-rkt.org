@@ -1,0 +1,47 @@
+#+TITLE: T-0028 Fix the load-sensitive bind scaling test in freer-monad.rkt
+:PROPERTIES:
+:ID: T-0028
+:STATUS: done
+:TYPE: fix
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+The bind scaling performance test at src/freer-monad.rkt:996 passes reliably both under make test (raco test -j 8 src) and single-threaded, without weakening what it measures. The failure evidence and diagnosis are in FAILEDTESTS.md and ticket T-0015: the test measures wall-clock medians while other test files run in parallel, which inflates the 2n measurement.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../src/freer-monad.rkt][src/freer-monad.rkt]]
+- relates-to: [[file:T-0015-run-the-record-lens-test-suite.org][T-0015]] — test run: Run the record/lens test suite
+- required-by: [[file:T-0036-run-the-prism-test-suite.org][T-0036]] — test run: Run the prism test suite
+# END TICKET LINKS
+
+* Result
+
+Fixed on 2026-12-26 per the debugging skill. Failing test: the bind scaling
+timing test in the requirement-7 block of src/freer-monad.rkt. Validated
+intent (test name and comment): median run time at depth 2n at most 2.5x the
+median at depth n, measuring bind's scaling; the test is valid in intent, but
+its wall-clock measurement is confounded under parallel runs, which this
+ticket allows fixing. Hypothesis: under raco test -j each file runs in its
+own OS process (compiler/commands/test.rkt, default mode 'process for
+multi-file runs), so wall-clock medians include descheduling by sibling test
+processes; the longer 2n run is descheduled more and the ratio inflates past
+2.5. Evidence: a clock script showed current-process-milliseconds excludes
+sleep (0 ms over 1 s) and tracks wall time when uncontended; a repro of the
+test's measurement under 7 burner processes gave wall ratio 3.31 (fail, same
+mode as FAILEDTESTS.md's 3.0-4.8) versus CPU ratio 2.2 (pass); unloaded both
+clocks give about 2.2 (pass). Fix: in median-ms, current-inexact-milliseconds
+became current-process-milliseconds (two lines) plus a one-line comment; the
+statistic (median of 9 reps), warm-up, GC, depths and the 2.5x bound are
+unchanged, so what is measured is not weakened. Retest: raco test
+src/freer-monad.rkt unloaded, 119 passed; the same file under 7 burners, 119
+passed (the wall-clock version fails under that load); targeted raco test -j 8
+over freer-monad, lens, iso, json, prism, task-handlers, try-catch, 239
+passed. The full make test is left to T-0036. Temp scripts deleted; no
+burner processes left. Nothing else changed. Executed directly in the
+orchestrator session (no subagent tool available), following the debugging
+skill.
+
+* Notes

@@ -35,6 +35,15 @@ investigations done as a step of other work.
 - Link to the research from the spec it informs, once there is one.
 
 * Contents
+- [[file:effectful-optics.org][Optics with effects through the freer monad]]:
+  how lenses, isos and prisms could work with the freer monad when reading or
+  writing the focused data performs effects, the possible designs and their
+  costs, and a recommendation (final).
+- [[file:traversals.org][Traversals and lens-prism composition]]: what a
+  traversal is beside the existing lenses and isos, what composing a lens with
+  a prism gives (zero or one focus, preview and modify but no review), the
+  traversal laws and their first-order analogs, and whether and when this
+  library should add traversals (final).
 - [[file:record-type-performance.org][Record type performance]]: measured cost of rebellion typed records and untyped records against Racket structs for read, predicate, construct, update and lens use, the contract mechanism behind the gap, and which record facility record/lens should target. Raw data in =data/record-type-performance/= (final).
 - =performance-benchmark/=: the performance benchmark study and what follows from it. Its raw data is in =data/performance-benchmark/=.
   - [[file:performance-benchmark/performance-benchmark.org][Performance benchmark]]: plan and outcome of measuring monadic code against plain Racket on five workloads and nine micro-benchmarks (final).

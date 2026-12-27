@@ -1,0 +1,42 @@
+#+TITLE: T-0026 Research traversals and lens-prism composition
+:PROPERTIES:
+:ID: T-0026
+:STATUS: done
+:TYPE: research
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+research/traversals.org exists with STATUS final. It explains what a traversal is beside the existing lenses and isos, how traversals compose a lens with a prism and a prism with a lens, what the traversal laws are, and it gives scenarios with a recommendation for whether and when this library should add traversals. Evidence comes from reading src/lens/lens.rkt, src/iso/main.rkt and cited literature. No code changes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/decisions/0003-pure-and-effectful-code.org][spec: 0003. Pure and effectful code are separated; handlers perform effects]]
+- input: [[file:../src/iso/main.rkt][src/iso/main.rkt]]
+- input: [[file:../src/lens/lens.rkt][src/lens/lens.rkt]]
+- deliverable: [[file:../research/traversals.org][research: Traversals and lens-prism composition]]
+- required-by: [[file:T-0029-write-the-prism-spec.org][T-0029]] — spec: Write the prism spec
+# END TICKET LINKS
+
+* Result
+
+research/traversals.org exists with STATUS final (DATE 2026-12-26) and is
+listed in research/index.org. It answers the ticket's question from reading
+src/lens/lens.rkt, src/iso/main.rkt, src/lens/common-lenses.rkt,
+scribblings/lens/core.scrbl and decision 0003, plus the cited Haskell lens
+package documentation. Main findings: the library's optics are first-order
+structs with no shared representation, so no composition is free; composing a
+lens with a prism (either order) yields an optic that focuses zero or one
+value, supports preview and modify, and cannot review; the Haskell lens
+library types that composition as a traversal. Scenarios: (A) van Laarhoven
+re-encode (rejected, a rewrite), (B) first-order traversal struct beside lens
+and iso (recommended when a use case appears), (C) defer traversals
+(recommended now). Recommendation: C now, B later; the prism spec should
+leave lens-prism composition to the traversal feature or name its limits
+explicitly. Open questions recorded in the document, including the result
+type of lens-prism composition, which the user decides at spec acceptance.
+No code changes. Executed directly in the orchestrator session (no subagent
+tool available), following the research-writing skill.
+
+* Notes

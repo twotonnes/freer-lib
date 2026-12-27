@@ -1,0 +1,45 @@
+#+TITLE: T-0031 Write the prism implementation plan
+:PROPERTIES:
+:ID: T-0031
+:STATUS: done
+:TYPE: implementation-plan
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+implementation-plan/features/prism.org exists with STATUS accepted. It gives the architectural direction for core prisms per the accepted spec: the module and struct for prisms, the no-match sentinel representation, preview-p, review-p, over-p, set-p, compose-prism and prism-compose, the prism-iso composition operations in both orders with names chosen in the plan, re-exports and manual placement, and requirement coverage mapping each spec requirement to where it is realized. STATUS draft until the user accepts.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/prism.org][spec: Prisms]]
+- deliverable: [[file:../implementation-plan/features/prism.org][implementation plan: Prisms implementation plan]]
+- depends-on: [[file:T-0029-write-the-prism-spec.org][T-0029]] — spec: Write the prism spec
+- required-by: [[file:T-0032-create-the-prism-test-plan.org][T-0032]] — test plan: Create the prism test plan
+- required-by: [[file:T-0034-implement-core-prisms.org][T-0034]] — implementation: Implement core prisms
+# END TICKET LINKS
+
+* Result
+
+ACCEPTED by the user on 2026-12-26; implementation-plan/features/prism.org
+STATUS set to accepted and this ticket set done. The draft was handed over on
+2026-12-26. Direction: one new module src/prism/main.rkt mirroring
+src/iso/main.rkt; (struct prism (match build) #:transparent) following lens;
+the no-match sentinel as a private opaque struct type with one exported
+constant (constructor unexported, so unique); preview-p/review-p/over-p/set-p
+with optic-first argument order; compose-prism and prism-compose mirroring
+compose-lens/lens-compose; compose-prism-iso (inner prism, outer iso) and
+compose-iso-prism (inner iso, outer prism) reusing iso-to/iso-from; root
+main.rkt re-export beside the iso line; new scribblings/prism/ section
+included from manual.scrbl. Requirement coverage table maps spec requirements
+1-12. The pseudo-examples were verified by running them as a scratch racket
+file outside the repo: 50 checks passed, covering the operations, sentinel
+distinctness from #f, both prism laws, the three modifying laws,
+compose-prism/prism-compose, both iso compositions, and the laws for every
+composed prism. Scratch file deleted. Per the T-0030 review, the plan takes
+its own ticket review (T-0037) and review-code pass (T-0038) with T-0034
+gated on T-0038; those reviewers are parent-spawned. Executed directly in
+the orchestrator session (no subagent tool available), following the
+implementation-plan-writing skill.
+
+* Notes

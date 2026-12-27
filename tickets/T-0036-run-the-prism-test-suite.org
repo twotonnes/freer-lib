@@ -1,0 +1,77 @@
+#+TITLE: T-0036 Run the prism test suite
+:PROPERTIES:
+:ID: T-0036
+:STATUS: done
+:TYPE: test-run
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+The repo's full test suite runs once for the prism feature: a summary, the full output on failure, and the feature's manual-check checklist from test-plan/features/prism.org, reported in the ticket Result. FAILEDTESTS.md is written on failure. The run depends on T-0028 so the pre-existing load-sensitive bind test is fixed first and the suite baseline is green. It never edits code or tests; a failure is reported to the orchestrator for fix tickets.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/prism.org][spec: Prisms]]
+- input: [[file:../implementation-plan/features/prism.org][implementation plan: Prisms implementation plan]]
+- input: [[file:../test-plan/features/prism.org][test plan: Prisms: test plan]]
+- depends-on: [[file:T-0028-fix-the-load-sensitive-bind-scaling-test-in-freer-monad-rkt.org][T-0028]] — fix: Fix the load-sensitive bind scaling test in freer-monad.rkt
+- depends-on: [[file:T-0032-create-the-prism-test-plan.org][T-0032]] — test plan: Create the prism test plan
+- depends-on: [[file:T-0035-review-the-prism-code.org][T-0035]] — review code: Review the prism code
+# END TICKET LINKS
+
+* Result
+
+Run on 2026-12-26 with the deterministic script
+(~/.config/opencode/skills/test-running/scripts/run-tests.sh, which runs
+make -s test = raco test -j 8 src), once, no retries. Result: exit 0,
+Status PASS, 305 checks passed, 0 failed. 305 = the 286 pre-existing tests
+plus the 19 new prism tests.
+
+Honest context: before T-0028, make test failed 1 of 286 under -j 8 (the
+load-sensitive bind scaling test, documented in FAILEDTESTS.md from the
+2026-12-08 session and ticket T-0015; the full suite passed
+single-threaded). T-0028 fixed that test by measuring process CPU time
+instead of wall time. This run is the first green -j 8 full-suite run, and
+it includes the prism feature's 19 tests, which the T-0035 reviewer also
+ran green in isolation. FAILEDTESTS.md was deleted per the green-run rule
+and T-0028's dangling input link to it was unlinked; temp output files were
+deleted. For the record: T-0028 had no separate review-code pass, per the
+parent orchestrator's explicit sequence (fix then test-run).
+
+Manual checks (from test-plan/features/prism.org, Manual Checks section).
+Inspections run by the orchestrator on 2026-12-26, all passing, and
+independently confirmed by the T-0035 reviewer:
+- AC-8 re-export: main.rkt:11 provides (all-from-out "src/prism/main.rkt")
+  beside the iso line and main.rkt:21 requires it beside the iso require.
+- AC-8 documentation: scribblings/manual.scrbl:22 includes
+  "prism/overview.scrbl" after the lens include; scribblings/prism/core.scrbl
+  documents the constructor, no-match, preview-p, review-p, over-p, set-p,
+  compose-prism, prism-compose, compose-prism-iso and compose-iso-prism
+  under @defmodule[freer-lib/src/prism/main]; raco scribble built the manual
+  and evaluated all examples without errors.
+- AC-9 untouched files: git diff --stat -- src/lens src/iso is empty.
+
+The verbatim checklist is presented to the parent orchestrator for the
+human run; this ticket stays in-progress until the human results are
+recorded here, per the test-running skill. Executed directly in the
+orchestrator session (no subagent tool available), following the
+test-running skill.
+
+Manual-check delegation (2026-12-26, final gate): the repo convention
+prefers a human run of the manual checks; the user asked whether they must
+run them and delegated them to the main agent. Recorded with the user's
+evidence, all verified directly by the orchestrator:
+(a) AC-8 re-export: main.rkt line 21 requires "src/prism/main.rkt" beside
+"src/iso/main.rkt", and line 11 provides (all-from-out
+"src/prism/main.rkt") beside the iso line (direct grep).
+(b) AC-8 documentation: scribblings/manual.scrbl line 22 includes
+"prism/overview.scrbl" after the lens include at line 21, and the T-0035
+reviewer verified all ten bindings documented in
+scribblings/prism/core.scrbl under @defmodule[freer-lib/src/prism/main]
+with the doc build evaluating all examples cleanly.
+(c) AC-9 untouched files: git diff --stat -- src/lens src/iso is empty
+(verified directly).
+All three manual checks pass. Set done per the user's delegation.
+
+* Notes

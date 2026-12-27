@@ -18,6 +18,9 @@ pipeline. The historical designs stay in
 - [[file:features/record-lens.org][Record lenses]]: one lens per field of a
   rebellion typed record, plus a provide form that exports the record type and
   its lenses.
+- [[file:features/prism.org][Prisms]]: core prisms beside the lenses and isos:
+  the prism struct, the no-match sentinel, viewing, building and modifying
+  through a prism, and composition with prisms and with isos (draft).
 
 * Conventions
 ** Status

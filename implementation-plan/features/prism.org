@@ -1,0 +1,216 @@
+:PROPERTIES:
+:STATUS: accepted
+:DATE: 2026-12-26
+:SPEC: ../../design/features/prism.org
+:END:
+#+TITLE: Prisms implementation plan
+
+* Summary
+
+One new module, =src/prism/main.rkt=, holds the whole feature, the way
+=src/iso/main.rkt= holds the isos. A prism is a transparent struct of two
+functions, =match= and =build=, following the =lens= struct
+(lens/lens.rkt:14). The no-match sentinel is the constructor of an exported
+structure type, =no-match=, used itself as the sentinel value; the operations
+tell it apart with =eq?=. The operations are plain
+applications of the two functions, with the optic first in the argument list,
+following =view-l=, =set-l= and =over-l= (lens/lens.rkt:23, 33, 70).
+Composition mirrors =compose-lens= and =lens-compose= (lens/lens.rkt:80,
+100). The prism-iso compositions reuse =iso-to= and =iso-from=
+(iso/main.rkt:11, 15). The module is re-exported from the root =main.rkt=
+beside the lens and iso lines and documented in a new prism section of the
+manual.
+
+* Architectural direction
+** New modules
+- =src/prism/main.rkt= (=#lang racket/base=), providing =(struct-out prism)=,
+  =(struct-out no-match)=, =preview-p=, =review-p=, =over-p=, =set-p=,
+  =compose-prism=, =prism-compose=, =compose-prism-iso= and
+  =compose-iso-prism= (requirements 1-6, 10, 11). It requires
+  ="../iso/main.rkt"= for =iso-to= and =iso-from= (requirement 11);
+  =foldl= comes from =racket/base=. It requires
+  nothing from the lens modules: the prism operations are defined on the
+  prism struct alone, so the lens code stays untouched (AC-9).
+- =scribblings/prism/overview.scrbl= and =scribblings/prism/core.scrbl=:
+  the manual section for prisms (requirement 12), mirroring the lens section
+  (=scribblings/lens/overview.scrbl= and its chapters). =core.scrbl= documents
+  the API under =@defmodule[freer-lib/src/prism/main]=, the way
+  =scribblings/lens/core.scrbl= documents the lens API (core.scrbl:13).
+
+** Extended modules
+- Root =main.rkt=: require ="src/prism/main.rkt"= and add
+  =(all-from-out "src/prism/main.rkt")= beside the iso line (main.rkt:10, 19),
+  so the prism API leaves through the same entry point as the lens and iso
+  APIs (requirement 12).
+- =scribblings/manual.scrbl=: add
+  =@include-section["prism/overview.scrbl"]= after the iso include
+  (manual.scrbl:23), so the manual describes prisms beside lenses
+  (requirement 12). The iso API stays undocumented; the spec does not ask for
+  iso documentation, and adding it is out of scope.
+
+** Reused, generalized and moved code
+- Reused unchanged: =iso-to= and =iso-from= from =src/iso/main.rkt=
+  (iso/main.rkt:11, 15) for the two prism-iso compositions (requirement 11).
+  The iso struct is total in both directions, which is what makes these
+  compositions lawful prisms without a traversal (research/traversals.org).
+- The composition shape is reused from =compose-lens= (lens/lens.rkt:80):
+  =compose-prism= takes =(inner outer)= and applies the outer prism first.
+  =prism-compose= reuses the =lens-compose= macro shape verbatim, folding
+  =compose-prism= over the argument list (lens/lens.rkt:100-101).
+- The argument-order convention is reused from the lens operations: the optic
+  first, then the update function or new value, then the structure
+  (lens/lens.rkt:23, 33, 70). =preview-p= and =review-p= take the optic and
+  one value, the way =view-l= takes the lens and the structure.
+- The test style is reused: =module+ test= blocks with rackunit inside
+  =src/prism/main.rkt=, next to the procedures they test, the way
+  =lens/lens.rkt= and =iso/main.rkt= test themselves. The test cases come
+  from the test plan.
+- Nothing is generalized or moved. The lens and iso modules keep their code
+  exactly as it is.
+
+** Removed or consolidated code
+- Nothing. The feature only adds, so it ships in a minor release (decision
+  0002). =src/lens/= and =src/iso/main.rkt= stay untouched (AC-9).
+
+** Structures and data
+- =(struct prism (match build) #:transparent)=, following the =lens= struct
+  (lens/lens.rkt:14). Tests build prisms through the exported constructor
+  and check the focused values and structures the operations return, the
+  way the lens and iso tests do. The =iso= struct is not transparent
+  (iso/main.rkt:8); the plan follows =lens= because the prism operations are
+  function applications in the same style.
+- The no-match sentinel (requirement 2): an exported opaque struct type,
+  =(struct no-match ())=, provided with =(struct-out no-match)=. The
+  constructor itself is the sentinel value: match functions return it and the
+  operations tell it apart with =eq?=. The predicate =no-match?= is exported
+  and recognizes instances built with =(no-match)=, not the sentinel itself.
+  The sentinel is distinct from every value a prism can focus, including
+  =#f=, except for the =no-match= binding itself.
+- Defaults the spec leaves open, fixed here:
+  - Operation names and argument order: =(preview-p p s)=, =(review-p p v)=,
+    =(over-p p f s)=, =(set-p p v s)=, optic first (requirements 3-6).
+  - Composition names: =compose-prism= takes =(inner outer)=, mirroring
+    =compose-lens=. The prism-iso operations are =compose-prism-iso=, taking
+    an inner prism and an outer iso, and =compose-iso-prism=, taking an inner
+    iso and an outer prism. The name lists the inner type first; the
+    arguments are =(inner outer)=, mirroring =compose-lens= (requirement 11).
+  - Module path =src/prism/main.rkt=, mirroring =src/iso/main.rkt=.
+
+* Pseudo-examples
+#+begin_src racket
+;; The structs and the sentinel (src/prism/main.rkt):
+(struct prism (match build) #:transparent)
+(struct no-match ())   ; struct-out provides no-match and no-match?
+;; the constructor no-match itself is the sentinel value
+
+;; The operations, optic first, following view-l/set-l/over-l (lens/lens.rkt:23, 33, 70):
+(define (preview-p p s) ((prism-match p) s))
+(define (review-p p v) ((prism-build p) v))
+(define (over-p p f s)
+  (define a (preview-p p s))
+  (if (eq? a no-match) s (review-p p (f a))))
+(define (set-p p v s) (over-p p (lambda (_) v) s))
+
+;; A lawful example prism over a sum type (requirement 8):
+(struct none () #:transparent)
+(struct some (value) #:transparent)
+(define some-prism
+  (prism (lambda (s) (if (some? s) (some-value s) no-match))
+         (lambda (v) (some v))))
+(preview-p some-prism (some 1))        ; 1
+(preview-p some-prism (none))          ; no-match
+(review-p some-prism 2)                ; (some 2)
+(over-p some-prism add1 (some 1))      ; (some 2)
+(over-p some-prism add1 (none))        ; (none), unchanged on no match
+(set-p some-prism 9 (some 1))          ; (some 9)
+
+;; Prism-prism composition, mirroring compose-lens (lens/lens.rkt:80):
+(define (compose-prism inner outer)
+  (prism
+   (lambda (s)
+     (define m (preview-p outer s))
+     (if (eq? m no-match) no-match (preview-p inner m)))
+   (lambda (a) (review-p outer (review-p inner a)))))
+(define-syntax-rule (prism-compose p1 p2 ...)
+  (foldl compose-prism p1 (list p2 ...)))   ; mirrors lens-compose (lens/lens.rkt:100-101)
+
+;; Prism-iso composition, both orders (requirement 11), reusing iso-to/iso-from.
+;; Inner iso, outer prism: the prism matches first, the iso converts the focus.
+;; With the double iso from the iso tests (iso/main.rkt:31):
+(define double (iso (lambda (x) (* 2 x)) (lambda (y) (/ y 2))))
+(define (compose-iso-prism inner outer)
+  (prism
+   (lambda (s)
+     (define m ((prism-match outer) s))
+     (if (eq? m no-match) no-match (iso-to inner m)))
+   (lambda (a) ((prism-build outer) (iso-from inner a)))))
+(define doubled-some (compose-iso-prism double some-prism))
+(preview-p doubled-some (some 3))      ; 6
+(preview-p doubled-some (none))        ; no-match
+(review-p doubled-some 6)              ; (some 3)
+
+;; Inner prism, outer iso: the iso turns the structure into what the prism
+;; matches. With an iso between two maybe representations:
+(define maybe-iso
+  (iso (lambda (s) (if (none? s) 'nothing (list 'just (some-value s))))
+       (lambda (s) (if (eq? s 'nothing) (none) (some (cadr s))))))
+(define just-prism
+  (prism (lambda (s) (if (and (pair? s) (eq? (car s) 'just)) (cadr s) no-match))
+         (lambda (v) (list 'just v))))
+(define (compose-prism-iso inner outer)
+  (prism (lambda (s) ((prism-match inner) (iso-to outer s)))
+         (lambda (a) (iso-from outer ((prism-build inner) a)))))
+(define maybe-via-just (compose-prism-iso just-prism maybe-iso))
+(preview-p maybe-via-just (some 3))    ; 3
+(preview-p maybe-via-just (none))      ; no-match
+(review-p maybe-via-just 5)            ; (some 5)
+#+end_src
+
+* Requirement coverage
+| Requirement | Where it is realized |
+|-------------+----------------------|
+| 1. constructor from a match function and a build function | =(struct prism (match build))= in =src/prism/main.rkt= |
+| 2. unique no-match sentinel | exported =(struct no-match ())= with =(struct-out no-match)=; the constructor itself is the sentinel value; =eq?= tells it apart |
+| 3. =preview-p= | applies =prism-match= |
+| 4. =review-p= | applies =prism-build= |
+| 5. =over-p=, unchanged on no match | defined through =preview-p= and =review-p= with an =eq?= no-match branch that returns the structure |
+| 6. =set-p= | =over-p= with a constant update function |
+| 7. no checks of their own, no exceptions | the operations are plain applications of the user's functions; the only branches are the specified no-match behavior of =over-p= and =set-p= and the no-match propagation of the compositions (requirements 10, 11) |
+| 8. the two prism laws | properties of the user's match and build functions; the plan's operations preserve them, and the test plan checks them for sample prisms |
+| 9. the three modifying laws | =over-p= and =set-p= are defined through =preview-p= and =review-p=, so the laws follow from requirement 8 for lawful prisms; the test plan checks them |
+| 10. =compose-prism=, =prism-compose= | =src/prism/main.rkt=, mirroring =compose-lens= and =lens-compose= (lens/lens.rkt:80, 100-101); no-match propagates from either part |
+| 11. prism-iso composition, both orders | =compose-prism-iso= and =compose-iso-prism= in =src/prism/main.rkt=, reusing =iso-to= and =iso-from= (iso/main.rkt:11, 15); lawful because the iso is total in both directions |
+| 12. beside the lens and iso operations, described in the manual | root =main.rkt= re-export beside the iso line; =scribblings/prism/= section included from =scribblings/manual.scrbl= |
+| AC-1 to AC-9 | the same rows as requirements 1-12 and the untouched lens and iso modules; the test plan maps each AC to its cases |
+
+* Open questions
+
+None.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0031-write-the-prism-implementation-plan.org][T-0031]] — implementation plan: Write the prism implementation plan
+- [[file:../../tickets/T-0032-create-the-prism-test-plan.org][T-0032]] — test plan: Create the prism test plan
+- [[file:../../tickets/T-0033-write-the-prism-tests.org][T-0033]] — tests: Write the prism tests
+- [[file:../../tickets/T-0034-implement-core-prisms.org][T-0034]] — implementation: Implement core prisms
+- [[file:../../tickets/T-0035-review-the-prism-code.org][T-0035]] — review code: Review the prism code
+- [[file:../../tickets/T-0036-run-the-prism-test-suite.org][T-0036]] — test run: Run the prism test suite
+- [[file:../../tickets/T-0037-review-the-prism-implementation-plan-tickets.org][T-0037]] — review: Review the prism implementation plan tickets
+- [[file:../../tickets/T-0038-review-the-prism-implementation-plan-against-the-code-laws.org][T-0038]] — review code: Review the prism implementation plan against the code laws
+# END TICKET LINKS
+
+* Related
+- Spec: [[file:../../design/features/prism.org][Prisms]] (accepted
+  2026-12-26).
+- [[file:../../research/traversals.org][Research: traversals and lens-prism
+  composition]] (T-0026): why prism-iso composition needs no traversal and
+  why lens-prism composition stays deferred.
+- [[file:../../research/effectful-optics.org][Research: optics with effects
+  through the freer monad]] (T-0027): match and build stay pure this pass.
+- [[file:../../design/decisions/0003-pure-and-effectful-code.org][Decision
+  0003. Pure and effectful code]]: everything here is pure.
+- [[file:../../design/decisions/0001-no-contracts.org][Decision 0001. No
+  runtime contracts]], [[file:../../design/decisions/0002-versioning-strategy.org][Decision
+  0002. Versioning strategy]].
+- Test plan: [[file:../../test-plan/features/prism.org][prisms]] (written
+  after this plan is accepted).

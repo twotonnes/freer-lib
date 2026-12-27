@@ -1,0 +1,37 @@
+#+TITLE: T-0032 Create the prism test plan
+:PROPERTIES:
+:ID: T-0032
+:STATUS: done
+:TYPE: test-plan
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+test-plan/features/prism.org exists, covering every acceptance criterion AC-1 through AC-9 of the accepted prism spec, mapping each AC to its test cases or flagged manual checks, kept with the other test plans. STATUS draft until the user accepts.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/prism.org][spec: Prisms]]
+- input: [[file:../implementation-plan/features/prism.org][implementation plan: Prisms implementation plan]]
+- deliverable: [[file:../test-plan/features/prism.org][test plan: Prisms: test plan]]
+- depends-on: [[file:T-0031-write-the-prism-implementation-plan.org][T-0031]] — implementation plan: Write the prism implementation plan
+- required-by: [[file:T-0033-write-the-prism-tests.org][T-0033]] — tests: Write the prism tests
+- required-by: [[file:T-0034-implement-core-prisms.org][T-0034]] — implementation: Implement core prisms
+- required-by: [[file:T-0036-run-the-prism-test-suite.org][T-0036]] — test run: Run the prism test suite
+# END TICKET LINKS
+
+* Result
+
+ACCEPTED by the user on 2026-12-26; test-plan/features/prism.org STATUS set
+to accepted and this ticket set done. The draft was handed over on
+2026-12-26: 19 cases, all in the module+ test block of src/prism/main.rkt,
+plus 3 manual checks. Coverage: AC-1 case 1; AC-2 cases 2-5; AC-3 cases 9-10;
+AC-4 cases 6-8; AC-5 cases 11-13; AC-6 cases 14-16; AC-7 cases 17-19; AC-8
+manual checks 1-2; AC-9 manual check 3 plus make test. Fixture mirrors the
+implementation plan's verified pseudo-examples. Gaps recorded: laws run on
+fixture values; re-export and docs are manual checks; no lens-prism
+composition cases. Executed directly in the orchestrator session (no
+subagent tool available), following the test-plan-writing skill.
+
+* Notes

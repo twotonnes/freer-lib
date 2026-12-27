@@ -1,0 +1,219 @@
+#+TITLE: Traversals and lens-prism composition
+
+:PROPERTIES:
+:DATE: 2026-12-26
+:STATUS: final
+:END:
+
+* Question
+
+The prism feature adds partial focus beside the existing lenses and isos. The
+user asked how traversals would work in this library and how they enable
+composition of lenses and prisms. This document answers what a traversal is
+beside the existing optics, what happens when a lens and a prism compose, what
+the traversal laws are, and whether and when this library should add
+traversals. It informs the prism spec and a possible later traversal spec. It
+changes no code.
+
+* Summary
+
+A lens focuses exactly one value. A prism focuses zero or one. A traversal
+focuses zero or more. This library has first-order optics: each optic is a
+struct of functions with its own operations (src/lens/lens.rkt,
+src/iso/main.rkt). There is no shared representation, so composition is never
+free. Every pair of optic types needs its own composition operation.
+
+Composing a lens with a prism, in either order, gives an optic that focuses
+zero or one value. It supports preview and modify. It does not support review,
+because the lens side needs an existing structure to write into. The Haskell
+lens library types this composition as a traversal. In this library the result
+fits no existing struct: a lens views totally, and a prism with review builds
+without a base structure.
+
+Recommendation: do not re-encode the existing optics. Add traversals later, as
+a first-order struct beside lens and iso, when a use case needs to focus many
+values or to compose a lens with a prism. This pass stays with core prisms.
+The prism spec should leave lens-prism composition to the traversal feature,
+or define it knowingly as an optic that cannot review.
+
+* Findings
+
+** The current optics are first-order structs
+
+Read in the code, not inferred.
+
+- =(struct lens (get set) #:transparent)= in src/lens/lens.rkt. =view-l=
+  applies =get=. =set-l= applies =set= to the new value and the whole
+  structure. =over-l= sets the updated view back. =compose-lens= takes
+  =(inner outer)= and applies =outer= first. =lens-compose= applies its
+  first argument first, so the first lens is the outermost (src/lens/lens.rkt,
+  =lens-compose=; Racket's =foldl= passes the element as =compose-lens='s
+  first argument; the manual's contrary wording was corrected under T-0039).
+  The three lens laws are tested in =module+ test= blocks: get-set, set-get,
+  set-set.
+- =(struct iso (to-proc from-proc))= in src/iso/main.rkt, with =iso-to=,
+  =iso-from=, and =iso->lens=. =iso->lens= turns an iso into a lens whose set
+  ignores the old structure. This works because an iso is total in both
+  directions.
+- Each optic type has its own struct and its own operations. Nothing is
+  shared, so no composition comes for free.
+- Partial focus today raises. =hash-lens= views with =hash-ref=, and its test
+  expects an exception for a missing key (src/lens/common-lenses.rkt, test
+  "hash-lens: should raise an error when the key is missing"). Decision 0003
+  item 4 says a lookup that finds nothing is a failure, not an exception
+  (design/decisions/0003-pure-and-effectful-code.org). A prism is the optic
+  that gives partial focus a principled home.
+
+** What a traversal is
+
+Inferred from the cited literature, not from this codebase. In the Haskell
+lens package (Edward Kmett et al., hackage.haskell.org/package/lens,
+Control.Lens.Traversal and Control.Lens.Prism), the optic types form a
+hierarchy by how many values they focus: a lens focuses exactly one, a prism
+zero or one, a traversal zero or more. A traversal visits each focus exactly
+once, in a fixed order. That package encodes every optic as one polymorphic
+function (the van Laarhoven encoding, after Twan van Laarhoven's CPS
+representation of lenses), so composition is ordinary function composition and
+the result type follows from the operands.
+
+** What lens-prism composition gives
+
+Inferred from that encoding, then checked against the first-order definitions
+in this library.
+
+In the Haskell lens package, composing a lens with a prism, in either order,
+yields a traversal. The result focuses zero or one value, because the prism
+side may not match. An optic that focuses zero or one value is sometimes
+called an affine traversal.
+
+The same result falls out of this library's definitions:
+
+- Preview: match the prism on the value the lens views. The result is zero or
+  one value.
+- Modify (=over=, =set=): if the prism matches, write the new value back
+  through the prism and then through the lens. If it does not match, return
+  the structure unchanged. The operation is total.
+- Review: impossible. Building a structure from a bare focus value needs the
+  lens's set, and the lens's set needs an existing structure. A prism's
+  review builds without one.
+
+So the composition result supports preview and modify but not review. It is
+not a lens, because its view is partial. It is not a prism with review,
+because it cannot build. A first-order design must give this result its own
+type or fold it into a traversal type.
+
+** Traversal laws
+
+The Haskell lens documentation (Control.Lens.Traversal) states two laws for a
+traversal =t=, written in the van Laarhoven encoding:
+
+1. =t pure = pure=
+2. =fmap (t f) . t g = getCompose . t (Compose . fmap f . g)=
+
+Together they say that a traversal visits each focus exactly once, in an order
+that depends neither on the values nor on the effects.
+
+For a first-order traversal struct in this library, the proposed analogs
+(to be confirmed by a spec, not established results):
+
+1. Rebuilding with the viewed values returns the original structure:
+   =rebuild s (foci s) = s=. This is the set-get analog.
+2. Viewing after rebuilding returns the values that were written:
+   =foci (rebuild s vs) = vs=, when =vs= has one value per focus. This is the
+   get-set analog.
+3. A later rebuild supersedes an earlier one:
+   =rebuild (rebuild s vs) vs' = rebuild s vs'=. This is the set-set analog.
+4. =foci= returns the foci in a fixed order that depends only on the
+   structure's shape, never on the values.
+
+* Scenarios
+
+** Scenario A: re-encode all optics in the van Laarhoven style
+
+What it takes: rewrite src/lens/lens.rkt and src/iso/main.rkt so every optic
+is one polymorphic function over an applicative. Rewrite struct-lens,
+record-lens and their tests. Add an applicative dictionary or generic
+interfaces, because Racket has no rank-n types.
+
+Gains: composition becomes function composition. Lens-prism composition needs
+no new operation. The laws come from the encoding.
+
+Costs: rewrites every existing feature and its documentation. Rank-n
+polymorphism needs workarounds in Racket. Abandons the first-order style that
+the library, its specs and its scribblings use.
+
+Risk: high. This is a rewrite, not a feature.
+
+** Scenario B: a first-order traversal struct beside lens and iso
+
+What it takes: add =(struct traversal (foci rebuild))= with operations to view
+all foci, to modify each focus, and to set all foci. Add one composition
+operation per optic pair (lens with traversal, prism with traversal,
+traversal with lens, and so on). Test the laws above in =module+ test=
+blocks, the way the lens laws are tested today.
+
+Gains: matches the existing style. Surgical. The laws are testable with
+rackunit.
+
+Costs: one composition operation per pair, so the API grows with each new
+optic type. No free composition. The lens-prism result (zero or one focus, no
+review) needs its own type decision inside this scenario.
+
+** Scenario C: defer traversals
+
+What it takes: nothing now. The prism spec states that lens-prism composition
+is out of scope, or defines it as dedicated operations with the limits named
+above.
+
+Gains: smallest this pass. The user scoped this pass to core prisms.
+
+Costs: when a use case appears, scenario B starts from a prism spec that may
+have defined ad-hoc composition. Some rework is likely.
+
+* Recommendation
+
+Take scenario C now and scenario B later. The trigger for B is a concrete use
+case: a need to focus many values (for example every element of a list), or a
+need to compose a lens with a prism. Do not take scenario A. It rewrites
+working features to gain composition that scenario B provides per pair.
+
+For the prism spec: lens-prism composition cannot review, so it is not a prism
+with review and not a lens. If the spec includes it this pass, it should name
+the result type and its limits explicitly. The clean boundary is to leave
+lens-prism composition to the traversal feature.
+
+Limits: this document reads the code and the cited literature. It runs no
+experiments, and there are no measurements. The first-order law analogs are
+proposals.
+
+* Open questions
+
+1. When traversals arrive, does the lens-prism composition result get its own
+   affine type, or is it a traversal that happens to focus at most one value?
+2. Should a first-order traversal store its foci as a list (order fixed by the
+   structure) or as a fold function? The list is simpler. The fold composes
+   better with effectful optics (research/effectful-optics.org).
+3. Does the prism spec include lens-prism composition this pass, and under
+   which result type? This is the user's call at spec acceptance.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../tickets/T-0026-research-traversals-and-lens-prism-composition.org][T-0026]] — research: Research traversals and lens-prism composition
+- [[file:../tickets/T-0029-write-the-prism-spec.org][T-0029]] — spec: Write the prism spec
+- [[file:../tickets/T-0039-fix-the-lens-compose-argument-order-documentation.org][T-0039]] — fix: Fix the lens-compose argument-order documentation
+# END TICKET LINKS
+
+* Related
+
+- Prism spec: design/features/prism.org (draft, ticket T-0029).
+- [[file:effectful-optics.org][Research: optics with effects through the
+  freer monad]] (ticket T-0027).
+- [[file:../design/decisions/0003-pure-and-effectful-code.org][Decision 0003.
+  Pure and effectful code are separated; handlers perform effects]].
+- [[file:../design/decisions/0001-no-contracts.org][Decision 0001. No runtime
+  contracts]].
+- [[file:../design/features/record-lens.org][Spec: record lenses]], the model
+  feature for specs in this repository.
+- Haskell lens package documentation, Control.Lens.Traversal and
+  Control.Lens.Prism (hackage.haskell.org/package/lens). The van Laarhoven
+  encoding after Twan van Laarhoven's CPS representation of lenses.

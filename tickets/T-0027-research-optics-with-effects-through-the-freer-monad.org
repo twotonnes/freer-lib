@@ -1,0 +1,43 @@
+#+TITLE: T-0027 Research optics with effects through the freer monad
+:PROPERTIES:
+:ID: T-0027
+:STATUS: done
+:TYPE: research
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+research/effectful-optics.org exists with STATUS final. It explains how the optics (lens, iso, prism) could work together with the freer monad implementation in src/freer-monad.rkt when reading or writing the focused data performs effects, what designs are possible, their costs, and it gives scenarios with a recommendation. No code changes.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/decisions/0003-pure-and-effectful-code.org][spec: 0003. Pure and effectful code are separated; handlers perform effects]]
+- input: [[file:../src/freer-monad.rkt][src/freer-monad.rkt]]
+- input: [[file:../src/lens/lens.rkt][src/lens/lens.rkt]]
+- deliverable: [[file:../research/effectful-optics.org][research: Optics with effects through the freer monad]]
+- required-by: [[file:T-0029-write-the-prism-spec.org][T-0029]] — spec: Write the prism spec
+# END TICKET LINKS
+
+* Result
+
+research/effectful-optics.org exists with STATUS final (DATE 2026-12-26) and
+is listed in research/index.org. It answers the ticket's question from reading
+src/freer-monad.rkt, src/effects/state-effect.rkt,
+src/effects/failure-effect.rkt, src/lens/lens.rkt,
+src/lens/common-lenses.rkt and decision 0003. Main findings: an optic
+operation that returns a Free value is pure code under decision 0003, so
+effectful optics need no exception to the project rules; the queue-based bind
+runs 100000 nested binds without stack growth, so deep effectful compositions
+are safe; "effects to read or write the data" splits into two situations (the
+structure lives behind a handler, or the optic's own functions perform
+effects), which point at different designs; a prism's no-match should stay a
+plain value inside Free, not a failure. Scenarios: (A) pure optics with
+effects sequenced around them in do-m (recommended now), (B) effectful optic
+structs beside the pure ones with a lifting adapter (recommended when a use
+case appears), (C) rewrite all optics monadic (rejected). Open questions
+recorded in the document. No code changes. Executed directly in the
+orchestrator session (no subagent tool available), following the
+research-writing skill.
+
+* Notes

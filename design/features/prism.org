@@ -1,0 +1,178 @@
+:PROPERTIES:
+:STATUS: accepted
+:DATE: 2026-12-26
+:END:
+#+TITLE: Prisms
+
+* Summary
+
+A lens focuses exactly one value and views it totally. Many structures hold a
+value only sometimes: a hash may lack a key, a sum type may hold another
+variant. A prism focuses zero or one value. It views through a match function,
+which returns the focused value or a unique no-match sentinel, and it builds
+through a build function, which returns a structure for any focused value.
+This feature adds core prisms beside the existing lenses and isos: viewing,
+building, modifying, and composition with prisms and with isos.
+
+* Scope
+** In scope
+- A =prism= constructor that takes a match function and a build function.
+- A unique no-match sentinel that the match function returns on no match and
+  that =preview-p= returns on no match.
+- Viewing through a prism (=preview-p=) and building through it (=review-p=).
+- Modifying through a prism (=over-p=, =set-p=), with their behavior on no
+  match.
+- The two prism laws and the three modifying laws.
+- Composition of two prisms into a prism (=compose-prism=, =prism-compose=).
+- Composition of a prism with an iso, in either order; the result is a prism.
+- The prism API available beside the lens and iso operations and described in
+  the manual.
+
+** Out of scope
+- Traversals, and composition of a lens with a prism. The
+  [[file:../../research/traversals.org][traversals research]] found that this
+  composition focuses zero or one value, supports viewing and modifying, and
+  cannot build, because the lens side needs an existing structure to write
+  into. That result is not a prism and not a lens. The user decided on
+  2026-12-26 that this stays deferred to the future traversal feature, which
+  stays research-only this pass.
+- Effectful optics. Match and build stay pure this pass. The
+  [[file:../../research/effectful-optics.org][effectful optics research]]
+  informs a later spec.
+
+* Requirements
+
+1. The =prism= constructor takes a match function and a build function and
+   returns a prism. The match function takes a structure and returns the
+   focused value, or the no-match sentinel when the structure does not match.
+   The build function takes a focused value and returns a structure.
+2. The no-match sentinel is a unique value, named =no-match=, that is distinct
+   from every value a prism can focus, including =#f=. The match function
+   signals no match by returning it, and =preview-p= returns it on no match.
+   The implementation plan chooses its Racket representation.
+3. =preview-p= views through a prism. It returns the focused value, or
+   =no-match= when the structure does not match.
+4. =review-p= builds through a prism. It returns a structure for every focused
+   value.
+5. =over-p= modifies through a prism. When the structure matches, it applies
+   the update function to the focused value and rebuilds through the build
+   function. When the structure does not match, it returns the structure
+   unchanged.
+6. =set-p= replaces the focused value with a given value. It behaves as
+   =over-p= with an update function that ignores its argument and returns the
+   new value. On no match it returns the structure unchanged.
+7. A prism adds no checks of its own. The match function decides what happens
+   for a structure that does not match, and the build function decides what a
+   built structure looks like. The prism operations raise no exceptions of
+   their own ([[file:../decisions/0003-pure-and-effectful-code.org][decision
+   0003]], item 5).
+8. Every prism obeys the two prism laws:
+   - Building then viewing returns the focused value: for every focused value
+     =a=, viewing the built structure returns =a=.
+   - Viewing then building returns the original structure: for every structure
+     =s= whose view returns a focused value =a= (not =no-match=), building =a=
+     returns =s=.
+9. Modifying through a prism obeys three laws:
+   - =over-p= with the identity function returns the structure unchanged, for
+     every structure.
+   - Viewing after =set-p= returns the set value, for every structure that
+     matched.
+   - A later =set-p= supersedes an earlier one: setting =v2= after setting
+     =v1= returns the same structure as setting =v2= alone, for every
+     structure, matched or not.
+10. Two prisms compose into a prism. =compose-prism= takes an inner prism and
+    an outer prism and applies the outer one first, the way =compose-lens=
+    does. =prism-compose= chains two or more prisms, the way =lens-compose=
+    does. The composed prism views through the outer prism and then the inner
+    one, returning =no-match= when either part does not match, and builds
+    through the inner one and then the outer one. It obeys the prism laws when
+    both parts do.
+11. A prism composes with an iso in either order, and the composition is a
+    prism. Viewing applies the iso toward the prism and then matches; building
+    applies the build function and then the iso back. The composed prism
+    obeys the prism laws when both parts obey their laws. This composition
+    needs no traversal, because an iso converts in both directions
+    ([[file:../../research/traversals.org][traversals research]]). The
+    implementation plan names the composition operations.
+12. The prism constructor and operations are available beside the lens and iso
+    operations, and the manual describes them.
+
+* Architecture fit
+
+One more optic beside the lenses and the isos, in the same optic family. It
+wraps a match function and a build function and adds no behavior of its own.
+Everything in the feature is pure: viewing returns a value or the no-match
+sentinel, building and modifying return a structure, and nothing performs an
+effect ([[file:../decisions/0003-pure-and-effectful-code.org][decision 0003]]).
+The feature adds no contracts
+([[file:../decisions/0001-no-contracts.org][decision 0001]]). It only adds to
+the library and breaks nothing, so it ships in a minor release
+([[file:../decisions/0002-versioning-strategy.org][decision 0002]]). The
+design follows the [[file:../../research/traversals.org][traversals research]]
+and the [[file:../../research/effectful-optics.org][effectful optics
+research]]: lens-prism composition and effectful match or build stay out of
+this pass, and prism-iso composition needs no traversal because an iso is
+reversible.
+
+* Acceptance criteria
+
+- [ ] AC-1: The =prism= constructor returns a prism from a match function and
+  a build function. =preview-p= returns the match function's result, and
+  =review-p= returns the build function's result (requirements 1, 3, 4).
+- [ ] AC-2: On no match, the match function returns =no-match= and =preview-p=
+  returns =no-match=. The sentinel is distinct from every focused value the
+  tests use, including =#f=. The prism operations raise no exceptions of their
+  own (requirements 2, 7).
+- [ ] AC-3: Both prism laws hold for a sample prism, checked over every
+  structure and focused value the test uses (requirement 8).
+- [ ] AC-4: =over-p= and =set-p= modify the focused value on match and return
+  the structure unchanged on no match (requirements 5, 6).
+- [ ] AC-5: The three modifying laws hold for a sample prism (requirement 9).
+- [ ] AC-6: =compose-prism= and =prism-compose= compose prisms. The composed
+  prism views and builds correctly, propagates =no-match=, and obeys both
+  prism laws (requirement 10).
+- [ ] AC-7: Composing a prism with an iso, in either order, gives a prism that
+  views, builds, and obeys both prism laws (requirement 11).
+- [ ] AC-8: The prism constructor and operations are available beside the lens
+  and iso operations, and the manual describes them, by inspection
+  (requirement 12).
+- [ ] AC-9: The existing lens, iso, struct lens and record lens behavior keeps
+  working, and their tests pass unchanged.
+
+* Open questions
+
+None. The user resolved the earlier open questions on 2026-12-26: a unique
+no-match sentinel replaces =#f=, modifying through a prism is in this pass,
+prism-iso composition is in this pass, and lens-prism composition stays
+deferred to the future traversal feature.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0029-write-the-prism-spec.org][T-0029]] — spec: Write the prism spec
+- [[file:../../tickets/T-0030-review-the-prism-spec-tickets.org][T-0030]] — review: Review the prism spec tickets
+- [[file:../../tickets/T-0031-write-the-prism-implementation-plan.org][T-0031]] — implementation plan: Write the prism implementation plan
+- [[file:../../tickets/T-0032-create-the-prism-test-plan.org][T-0032]] — test plan: Create the prism test plan
+- [[file:../../tickets/T-0033-write-the-prism-tests.org][T-0033]] — tests: Write the prism tests
+- [[file:../../tickets/T-0034-implement-core-prisms.org][T-0034]] — implementation: Implement core prisms
+- [[file:../../tickets/T-0035-review-the-prism-code.org][T-0035]] — review code: Review the prism code
+- [[file:../../tickets/T-0036-run-the-prism-test-suite.org][T-0036]] — test run: Run the prism test suite
+# END TICKET LINKS
+
+* Related
+
+- [[file:../../research/traversals.org][Research: traversals and lens-prism
+  composition]] (T-0026): what lens-prism composition gives and why it cannot
+  build; why prism-iso composition needs no traversal.
+- [[file:../../research/effectful-optics.org][Research: optics with effects
+  through the freer monad]] (T-0027): how effectful match and build could work
+  later.
+- [[file:../decisions/0003-pure-and-effectful-code.org][Decision 0003. Pure
+  and effectful code are separated; handlers perform effects]].
+- [[file:../decisions/0001-no-contracts.org][Decision 0001. No runtime
+  contracts]], [[file:../decisions/0002-versioning-strategy.org][Decision
+  0002. Versioning strategy]].
+- [[file:record-lens.org][Spec: record lenses]], the model feature for specs
+  in this repository.
+- [[file:../architecture.org][Architecture]].
+- Test plan: [[file:../../test-plan/features/prism.org][prisms]] (template:
+  [[file:../../test-plan/templates/feature.org][test plan template]]).

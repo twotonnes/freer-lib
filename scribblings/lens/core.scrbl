@@ -97,9 +97,9 @@ and each lens value is applied with @racket[view-l], @racket[set-l], or
 }
 
 @defform[(lens-compose l1 l2 ...)]{
-  Composes two or more lenses left-to-right, where @racket[l1] focuses on the
-  value that @racket[l2] reaches, and the chain applies @racket[l2] first. The
-  first lens is the innermost, the last lens is the outermost.
+  Composes two or more lenses. The chain applies @racket[l1] first: the first
+  lens is the outermost, and each later lens focuses inside the value the
+  previous one reaches.
 
   @examples[#:eval lens-eval
     (define first-lens
@@ -111,10 +111,10 @@ and each lens value is applied with @racket[view-l], @racket[set-l], or
 
     (define nested '((1 2) (3 4 5)))
 
-    (define first-of-second
+    (define second-of-first
       (lens-compose first-lens second-lens))
 
-    (view-l first-of-second nested)
-    (set-l first-of-second 99 nested)
+    (view-l second-of-first nested)
+    (set-l second-of-first 99 nested)
   ]
 }

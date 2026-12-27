@@ -12,7 +12,7 @@ scribblings/eff-monad/core.scrbl documents compose-handlers beside run with a de
 
 * Links
 # BEGIN TICKET LINKS
-- input: [[file:../freer-monad.rkt][freer-monad.rkt]]
+- input: [[file:../src/freer-monad.rkt][src/freer-monad.rkt]]
 - deliverable: [[file:../scribblings/eff-monad/core.scrbl][scribblings/eff-monad/core.scrbl]]
 - depends-on: [[file:T-0020-add-compose-handlers-to-compose-effect-handlers.org][T-0020]] — implementation: Add compose-handlers to compose effect handlers
 - required-by: [[file:T-0023-run-the-test-suite-for-compose-handlers.org][T-0023]] — test run: Run the test suite for compose-handlers

@@ -12,7 +12,7 @@ The compose-handlers entry in scribblings/eff-monad/core.scrbl types the handler
 
 * Links
 # BEGIN TICKET LINKS
-- input: [[file:../freer-monad.rkt][freer-monad.rkt]]
+- input: [[file:../src/freer-monad.rkt][src/freer-monad.rkt]]
 - deliverable: [[file:../scribblings/eff-monad/core.scrbl][scribblings/eff-monad/core.scrbl]]
 - depends-on: [[file:T-0022-document-compose-handlers-in-the-effects-manual.org][T-0022]] — chore: Document compose-handlers in the effects manual
 # END TICKET LINKS

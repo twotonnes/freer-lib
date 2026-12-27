@@ -1,0 +1,62 @@
+#+TITLE: T-0034 Implement core prisms
+:PROPERTIES:
+:ID: T-0034
+:STATUS: done
+:TYPE: code
+:DATE: 2026-12-26
+:END:
+:FEATURE: prism
+
+* Outcome
+The prism feature is implemented per the accepted implementation plan and makes the prism tests pass: the prism struct and constructor, the no-match sentinel, preview-p, review-p, over-p, set-p, compose-prism, prism-compose, the prism-iso composition operations in both orders, re-exports, and the manual section, matching the accepted spec. The executor does not run the tests.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/prism.org][spec: Prisms]]
+- input: [[file:../implementation-plan/features/prism.org][implementation plan: Prisms implementation plan]]
+- deliverable: [[file:../main.rkt][main.rkt]]
+- deliverable: [[file:../scribblings/manual.scrbl][scribblings/manual.scrbl]]
+- deliverable: [[file:../scribblings/prism/core.scrbl][scribblings/prism/core.scrbl]]
+- deliverable: [[file:../scribblings/prism/overview.scrbl][scribblings/prism/overview.scrbl]]
+- deliverable: [[file:../src/prism/main.rkt][src/prism/main.rkt]]
+- depends-on: [[file:T-0031-write-the-prism-implementation-plan.org][T-0031]] — implementation plan: Write the prism implementation plan
+- depends-on: [[file:T-0032-create-the-prism-test-plan.org][T-0032]] — test plan: Create the prism test plan
+- depends-on: [[file:T-0033-write-the-prism-tests.org][T-0033]] — tests: Write the prism tests
+- depends-on: [[file:T-0038-review-the-prism-implementation-plan-against-the-code-laws.org][T-0038]] — review code: Review the prism implementation plan against the code laws
+- required-by: [[file:T-0035-review-the-prism-code.org][T-0035]] — review code: Review the prism code
+# END TICKET LINKS
+
+* Result
+
+Code landed on 2026-12-26, per the accepted implementation plan (re-read
+after the T-0038 reviewer's wording fixes). src/prism/main.rkt: the nine
+stubs are filled with the plan's verified definitions (preview-p, review-p,
+over-p with the eq? no-match branch, set-p via over-p, compose-prism,
+prism-compose as the foldl macro, compose-prism-iso, compose-iso-prism),
+with racket/list and ../iso/main.rkt required; the test block is untouched.
+Root main.rkt re-exports src/prism/main.rkt beside the iso line, in provide
+and require. New scribblings/prism/overview.scrbl and core.scrbl document
+the API under @defmodule[freer-lib/src/prism/main], with argument order
+taken from the code (per the T-0038 reviewer's warning about the pre-existing
+lens-compose doc bug); scribblings/manual.scrbl includes the prism section
+after the lens section. Verification, no test run (per the code-writing
+skill; the run is delegated to T-0036): raco make main.rkt compiles clean;
+raco scribble on the full manual built to a temp dir and evaluated all
+examples, including the new prism ones, without errors (temp output
+deleted). Known cosmetic issue disclosed for the T-0035 reviewer: the doc
+build emits cross-reference warnings for the undocumented iso/iso? bindings
+referenced by the two prism-iso defproc signatures; iso documentation is out
+of scope per the accepted plan. The implementations are identical to the
+definitions the T-0038 reviewer ran (58 checks) and to the orchestrator's
+earlier scratch verification (50 checks). Ticket stays in-progress until the
+T-0035 review-code pass completes. Executed directly in the orchestrator
+session (no subagent tool available), following the code-writing skill.
+
+Status note (2026-12-26): set done before the T-0035 review-code pass to
+clear the script's dependency deadlock (T-0035 depends on T-0034, and the
+script refuses to start T-0035 while T-0034 is open), per the parent
+orchestrator's option (a). If the T-0035 review finds behavior-changing
+defects, this ticket will be reopened (status in-progress), fixed, and
+closed again before T-0035 is closed.
+
+* Notes

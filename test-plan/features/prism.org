@@ -1,0 +1,113 @@
+:PROPERTIES:
+:STATUS: accepted
+:DATE: 2026-12-26
+:SPEC: ../../design/features/prism.org
+:IMPLEMENTATION_PLAN: ../../implementation-plan/features/prism.org
+:END:
+#+TITLE: Prisms: test plan
+
+Tests for the prism feature: the =prism= constructor, the =no-match=
+sentinel, =preview-p=, =review-p=, =over-p=, =set-p=, =compose-prism=,
+=prism-compose=, =compose-prism-iso= and =compose-iso-prism=. The plan has 19
+cases, all in the =(module+ test)= block of =src/prism/main.rkt=, next to the
+procedures they test, plus 3 manual checks. Specification:
+[[file:../../design/features/prism.org][prism spec]], implementation plan:
+[[file:../../implementation-plan/features/prism.org][prism implementation
+plan]].
+
+* Fixture
+
+Defined once in the =(module+ test)= block of =src/prism/main.rkt=, mirroring
+the implementation plan's pseudo-examples:
+
+- =(struct none () #:transparent)= and =(struct some (value) #:transparent)=
+  — a sum type. Transparent, so expected values compare by fields.
+- =some-prism= — the primary lawful prism:
+  =(prism (lambda (s) (if (some? s) (some-value s) no-match)) (lambda (v) (some v)))=.
+- =double= — the iso from the iso tests (iso/main.rkt:31):
+  =(iso (lambda (x) (* 2 x)) (lambda (y) (/ y 2)))=.
+- =maybe-iso= and =just-prism= — an iso between two maybe representations and
+  a prism over the list representation, for the =compose-prism-iso= case
+  (implementation plan, Pseudo-examples).
+- Focused values that stress the sentinel: =#f= (a real value a prism can
+  focus), ='x=, numbers, and nested =some= values.
+
+The cases pin the procedure names by using them: a wrong name does not
+compile in the test module.
+
+* Cases
+** prism, preview-p, review-p (src/prism/main.rkt)
+1. prism: should build a prism whose preview applies the match function and whose review applies the build function when the constructor is called with both. Given the fixture. When =some-prism= is built. Then =(preview-p some-prism (some 1))= is =1= and =(review-p some-prism 2)= is =(some 2)=.
+2. preview-p: should return =no-match= when the structure does not match. Given =(none)=. When =(preview-p some-prism (none))=. Then the result is =eq?= to =no-match=.
+3. preview-p: should return a focused =#f= as =#f=, not as =no-match=, when the focused value is =#f=. Given =(some #f)=. When =(preview-p some-prism (some #f))=. Then the result is =#f= and not =eq?= to =no-match=.
+4. no-match: should be distinct from every focused value the tests use when compared with =eq?= and =equal?=. Given the fixture values, including =#f=. Then =(eq? no-match #f)= and =(equal? no-match #f)= are false, and =no-match= is not =equal?= to any focused value used in the cases.
+5. preview-p: should return =no-match= without raising when the structure is a foreign value. Given =42=. When =(preview-p some-prism 42)=. Then the result is =eq?= to =no-match= and no exception is raised (the match function decides, requirement 7).
+
+** over-p, set-p (src/prism/main.rkt)
+6. over-p: should apply the update function to the focused value and rebuild when the structure matches. Given =(some 1)=. When =(over-p some-prism add1 (some 1))=. Then the result is =(some 2)=.
+7. over-p: should return the structure unchanged when the structure does not match. Given =(none)=. When =(over-p some-prism add1 (none))=. Then the result is =(none)=.
+8. set-p: should replace the focused value on match and return the structure unchanged on no match when a value is set. Given =(some 1)= and =(none)=. When =(set-p some-prism 9 (some 1))= and =(set-p some-prism 9 (none))=. Then =(some 9)= and =(none)=.
+
+** Prism laws (src/prism/main.rkt)
+9. review-p: should return the focused value when viewed after building, for every focused value tested (build-then-view law). Given the focused values =1=, =#f=, ='x=, =(some 5)=. When each =a= is built and viewed. Then =(preview-p some-prism (review-p some-prism a))= is =a=.
+10. review-p: should return the original structure when a matched structure is viewed and rebuilt (view-then-build law). Given the matching structures =(some 1)= and =(some #f)=. When each =s= is viewed and the result rebuilt. Then =(review-p some-prism (preview-p some-prism s))= is =s=.
+
+** Modifying laws (src/prism/main.rkt)
+11. over-p: should return the structure unchanged when the update function is the identity, for matched and unmatched structures. Given =(some 1)=, =(none)= and =42=. When =(over-p some-prism (lambda (x) x) s)= for each. Then the result is =s=.
+12. set-p: should return the set value when viewed after setting, for a matched structure. Given =(some 1)=. When =(preview-p some-prism (set-p some-prism 7 (some 1)))=. Then =7=.
+13. set-p: should keep only the later value when set twice, for matched and unmatched structures. Given =(some 1)= and =(none)=. When =(set-p some-prism 2 (set-p some-prism 1 s))= for each =s=. Then the result is =equal?= to =(set-p some-prism 2 s)=.
+
+** compose-prism, prism-compose (src/prism/main.rkt)
+14. compose-prism: should view and build through both prisms and propagate =no-match= from either part when two prisms are composed. Given =inner= is =(compose-prism some-prism some-prism)=. Then =(preview-p inner (some (some 3)))= is =3= (both match); =(preview-p inner (some 3))= is =no-match= (inner part does not match); =(preview-p inner (none))= is =no-match= (outer part does not match); =(review-p inner 5)= is =(some (some 5))=
+15. prism-compose: should chain three prisms when given three. Given =chained= is =(prism-compose some-prism some-prism some-prism)=. Then =(preview-p chained (some (some (some 4))))= is =4= and =(review-p chained 8)= is =(some (some (some 8)))=
+16. compose-prism: should obey both prism laws when both parts obey them. Given =inner= from case 14. When the build-then-view law runs over the focused values =1=, =#f=, ='x= and the view-then-build law runs over =(some (some 3))=, =(some 1)=, =(none)=. Then each law holds for =inner=.
+
+** Prism-iso composition (src/prism/main.rkt)
+17. compose-iso-prism: should view and build through the iso and the prism and propagate =no-match= when an inner iso is composed with an outer prism. Given =doubled-some= is =(compose-iso-prism double some-prism)=. Then =(preview-p doubled-some (some 3))= is =6=; =(preview-p doubled-some (none))= is =no-match=; =(review-p doubled-some 6)= is =(some 3)=
+18. compose-prism-iso: should view and build through the prism and the iso and propagate =no-match= when an inner prism is composed with an outer iso. Given =maybe-via-just= is =(compose-prism-iso just-prism maybe-iso)=. Then =(preview-p maybe-via-just (some 3))= is =3=; =(preview-p maybe-via-just (none))= is =no-match=; =(review-p maybe-via-just 5)= is =(some 5)=
+19. compose-iso-prism, compose-prism-iso: should obey both prism laws when both parts obey their laws. Given =doubled-some= and =maybe-via-just= from cases 17 and 18. When the build-then-view law runs over =1=, =2= (for =doubled-some=) and =1=, ='x=, =#f= (for =maybe-via-just=), and the view-then-build law runs over =(some 3)=, =(none)=, =10= (for =doubled-some=) and =(some 3)=, =(none)=, =(some #f)= (for =maybe-via-just=). Then each law holds for both composed prisms.
+
+* Coverage
+| Spec item                                                                 | Cases / check          |
+|---------------------------------------------------------------------------+------------------------|
+| AC-1: constructor, =preview-p= applies match, =review-p= applies build     | 1                      |
+| AC-2: =no-match= on no match, distinct from every focused value incl. =#f=, no exceptions | 2, 3, 4, 5 |
+| AC-3: both prism laws                                                     | 9, 10                  |
+| AC-4: =over-p= and =set-p= modify on match, unchanged on no match          | 6, 7, 8                |
+| AC-5: the three modifying laws                                            | 11, 12, 13             |
+| AC-6: =compose-prism= and =prism-compose=, with =no-match= propagation and the laws | 14, 15, 16 |
+| AC-7: prism-iso composition in both orders, with the laws                  | 17, 18, 19             |
+| AC-8: available beside the lens and iso operations, described in the manual | manual checks 1 and 2  |
+| AC-9: existing lens and iso behavior unchanged, their tests pass          | manual check 3, and =make test= runs their unchanged tests |
+
+* Manual Checks
+- AC-8, re-export: the root =main.rkt= exports the prism API beside the lens and iso APIs. A test module inside =src/prism/main.rkt= cannot require the root =main.rkt= (it would cycle), and the spec states this criterion by inspection. Steps: open =main.rkt=. Confirm that ="src/prism/main.rkt"= is in the require list beside ="src/iso/main.rkt"= and that =(all-from-out "src/prism/main.rkt")= is in the provide list beside the iso line.
+- AC-8, documentation: the manual describes the prism API. Documentation text is not observable from the test suite. Steps: open =scribblings/manual.scrbl= and confirm it includes ="prism/overview.scrbl"= after the lens include; open =scribblings/prism/core.scrbl= and confirm it documents the constructor, =no-match=, =preview-p=, =review-p=, =over-p=, =set-p=, =compose-prism=, =prism-compose=, =compose-prism-iso= and =compose-iso-prism= under =@defmodule[freer-lib/src/prism/main]=.
+- AC-9, untouched files: =src/lens/= and =src/iso/main.rkt= are untouched by the feature. Their behaviour is pinned by their own tests passing unchanged (=make test=, in Coverage). The untouched-files part is structural. Steps: inspect the feature's changes, for example =git status= and =git diff=. Confirm that =src/lens/= and =src/iso/main.rkt= have no modification, and that their =(module+ test)= blocks are unchanged.
+
+* Assumptions
+- The transparent fixture structs compare by field values, so the cases write expected values as fresh constructor calls.
+- =no-match= is detected in the cases with =eq?= against the exported =no-match= binding, the same test the implementation plan specifies for the operations.
+- The laws run on the fixture values, not generated over all values. "For every value" rests on the spec placing the law obligation on the prism's own match and build functions (requirement 8); the cases pin that the plan's operations preserve the laws for lawful parts.
+- Case 19 uses type-appropriate values per composed prism: =double= is numeric, so =doubled-some= is checked with numbers only.
+
+* Gaps
+- No automated case covers the re-export or the manual section; both are manual checks (AC-8). A test module inside =src/prism/main.rkt= cannot require the root =main.rkt= without cycling.
+- The laws are not generated over many values; they run on the fixture values listed in the cases.
+- No case for a match function that deliberately returns the =no-match= constant for a matching structure. User functions are trusted to return =no-match= only for no match (spec requirement 1).
+- Performance is not tested. The spec has no performance criterion.
+- Lens-prism composition has no cases: the spec defers it to the future traversal feature.
+
+* Open questions
+None.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0032-create-the-prism-test-plan.org][T-0032]] — test plan: Create the prism test plan
+- [[file:../../tickets/T-0033-write-the-prism-tests.org][T-0033]] — tests: Write the prism tests
+- [[file:../../tickets/T-0036-run-the-prism-test-suite.org][T-0036]] — test run: Run the prism test suite
+# END TICKET LINKS
+
+* Related
+- [[file:../../design/features/prism.org][Spec: Prisms]] (accepted 2026-12-26).
+- [[file:../../implementation-plan/features/prism.org][Implementation plan: Prisms]] (accepted 2026-12-26).

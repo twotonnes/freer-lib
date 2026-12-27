@@ -13,8 +13,8 @@ make-parallel-task-handler runs each spawned task on a parallel thread. Check: m
 * Links
 # BEGIN TICKET LINKS
 - input: [[file:../design/features/concurrency.org::*Requirements][spec: Concurrency and parallelism §Requirements]]
-- deliverable: [[file:../task-handlers.rkt][task-handlers.rkt]]
-- implements: [[file:../task-handlers.rkt::make-parallel-task-handler][task-handlers.rkt §make-parallel-task-handler]]
+- deliverable: [[file:../src/task-handlers.rkt][src/task-handlers.rkt]]
+- implements: [[file:../src/task-handlers.rkt::make-parallel-task-handler][src/task-handlers.rkt §make-parallel-task-handler]]
 # END TICKET LINKS
 
 * Result

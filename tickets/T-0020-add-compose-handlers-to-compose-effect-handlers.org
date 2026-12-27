@@ -29,8 +29,8 @@ suite is run later by T-0023, not by this ticket.
 * Links
 # BEGIN TICKET LINKS
 - input: [[file:../design/decisions/0003-pure-and-effectful-code.org][spec: 0003. Pure and effectful code are separated; handlers perform effects]]
-- deliverable: [[file:../freer-monad.rkt][freer-monad.rkt]]
-- implements: [[file:../freer-monad.rkt::compose-handlers][freer-monad.rkt §compose-handlers]]
+- deliverable: [[file:../src/freer-monad.rkt][src/freer-monad.rkt]]
+- implements: [[file:../src/freer-monad.rkt::compose-handlers][src/freer-monad.rkt §compose-handlers]]
 - required-by: [[file:T-0021-review-compose-handlers-against-the-code-laws.org][T-0021]] — review code: Review compose-handlers against the code laws
 - required-by: [[file:T-0022-document-compose-handlers-in-the-effects-manual.org][T-0022]] — chore: Document compose-handlers in the effects manual
 # END TICKET LINKS

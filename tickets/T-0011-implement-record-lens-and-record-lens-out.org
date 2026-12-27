@@ -13,9 +13,9 @@ lens/record-lens.rkt provides record/lens and record/lens-out over rebellion typ
 * Links
 # BEGIN TICKET LINKS
 - input: [[file:../implementation-plan/features/record-lens.org][implementation plan: Record lenses implementation plan]]
-- deliverable: [[file:../lens/main.rkt][lens/main.rkt]]
-- deliverable: [[file:../lens/record-lens.rkt][lens/record-lens.rkt]]
 - deliverable: [[file:../scribblings/lens/struct.scrbl][scribblings/lens/struct.scrbl]]
+- deliverable: [[file:../src/lens/main.rkt][src/lens/main.rkt]]
+- deliverable: [[file:../src/lens/record-lens.rkt][src/lens/record-lens.rkt]]
 - depends-on: [[file:T-0007-revise-the-record-lens-implementation-plan-for-typed-records.org][T-0007]] — implementation plan: Revise the record/lens implementation plan for typed records
 - depends-on: [[file:T-0009-review-the-record-lens-implementation-plan.org][T-0009]] — review code: Review the record/lens implementation plan
 - depends-on: [[file:T-0010-create-the-record-lens-test-plan.org][T-0010]] — test plan: Create the record/lens test plan
