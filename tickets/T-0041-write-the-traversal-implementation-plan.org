@@ -1,0 +1,45 @@
+#+TITLE: T-0041 Write the traversal implementation plan
+:PROPERTIES:
+:ID: T-0041
+:STATUS: done
+:TYPE: implementation-plan
+:DATE: 2026-12-27
+:END:
+:FEATURE: traversals
+
+* Outcome
+implementation-plan/features/traversals.org exists with STATUS accepted. It gives the architectural direction for the traversal spec: the module and struct, the operations, the composition operations per optic pair, reused code, and requirement coverage. STATUS draft until the user accepts.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/traversals.org][spec: Traversals]]
+- deliverable: [[file:../implementation-plan/features/traversals.org][implementation plan: Traversals implementation plan]]
+- depends-on: [[file:T-0040-write-the-traversal-spec.org][T-0040]] — spec: Write the traversal spec
+- required-by: [[file:T-0042-create-the-traversal-test-plan.org][T-0042]] — test plan: Create the traversal test plan
+- required-by: [[file:T-0044-implement-traversals-and-generic-optic-composition.org][T-0044]] — implementation: Implement traversals and generic optic composition
+- required-by: [[file:T-0047-review-the-traversal-implementation-plan-tickets.org][T-0047]] — review: Review the traversal implementation plan tickets
+# END TICKET LINKS
+
+* Result
+
+ACCEPTED by the user on 2026-12-27; implementation-plan/features/traversals.org
+STATUS set to accepted and this ticket set done. Direction: two new modules,
+src/traversal/main.rkt (traversal struct, foci-t/rebuild-t/over-t/set-t,
+compose-traversal/traversal-compose, and the composition operations that yield
+a traversal, including both lens-prism orders) and src/compose/main.rkt
+(compose-optics as define-generic plus sixteen define-instance forms, the only
+module requiring multimethod, defining no structs because multimethod shadows
+struct); src/iso/main.rkt gains #:transparent and compose-lens-iso,
+compose-iso-lens, compose-iso (the lens module cannot host them: require
+cycle); src/lens/lens.rkt gains the compose-lens export; root main.rkt
+re-exports; info.rkt deps gains multimethod; scribblings/traversal/ section
+added and scribblings/iso/core.scrbl's opacity sentence updated. The
+pseudo-examples were verified by running them as scratch files outside the
+repo on 2026-12-27: 15 test cases passed, covering the operations, the four
+traversal laws and three modifying laws on sample and composed traversals,
+every composition shape, the zero-or-one focus behavior of both lens-prism
+orders, the sixteen-pair dispatch, and the misuse error. Scratch files deleted.
+Pipeline tickets created: T-0042 test plan, T-0043 tests, T-0044 implementation,
+T-0045 review code, T-0046 test run. Executed directly in the session, following
+the implementation-plan-writing skill.
+* Notes

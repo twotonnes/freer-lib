@@ -1,0 +1,260 @@
+:PROPERTIES:
+:STATUS: accepted
+:DATE: 2026-12-27
+:END:
+#+TITLE: Traversals
+
+* Summary
+
+A lens focuses exactly one value, a prism zero or one, and a traversal zero
+or more. This feature adds traversals beside the existing lenses, isos and
+prisms. A traversal fits cases like focusing every element of a list. It
+views all foci as a list, rebuilds with a list of new values, and modifies
+and sets through its foci. It composes with every optic type. Composing a
+lens with a prism yields a traversal that focuses zero or one value; the
+prism spec deferred that composition to this feature. The design follows
+scenario B of the traversals research: a first-order traversal beside the
+other optics, not a re-encoding of them.
+
+The feature also adds =compose-optics=, a generic form that composes any two
+optics by dispatching on both types, and makes the =iso= struct transparent
+so the dispatch can see it. Sixteen ordered pairs of the four optic types
+result, each with its own composition behavior.
+
+* Scope
+** In scope
+- A =traversal= constructor that takes a foci function and a rebuild function.
+- Viewing all foci through a traversal (=foci-t=), as a list in a fixed order.
+- Rebuilding through a traversal (=rebuild-t=) with a list of new values, one
+  per focus.
+- Modifying through a traversal (=over-t=, =set-t=).
+- The four traversal laws and the three modifying laws.
+- Composition of two traversals into a traversal (=compose-traversal=,
+  =traversal-compose=).
+- Composition of a traversal with a lens, a prism or an iso, in either order;
+  each result is a traversal.
+- Composition of a lens with a prism, in either order; the result is a
+  traversal that focuses zero or one value.
+- Composition of a lens with an iso in either order, and of two isos; the
+  results are a lens or an iso.
+- A transparent =iso= struct, so that generic composition can dispatch on it.
+- A generic =compose-optics= form that composes any two optics, dispatching
+  on both argument types through the multimethod package.
+- The traversal and composition API available beside the lens, iso and prism
+  operations and described in the manual.
+
+** Out of scope
+- Effectful traversals. The foci and rebuild functions stay pure this pass.
+  The [[file:../../research/effectful-optics.org][effectful optics research]]
+  informs a later spec.
+- Re-encoding the existing optics in the van Laarhoven style. The research
+  rejected this (scenario A); it rewrites working features.
+- A separate type for optics that focus zero or one value. The user decided on
+  2026-12-27 that the lens-prism composition result is a traversal.
+- Fold-based foci storage. The user decided on 2026-12-27 that a traversal
+  stores its foci as a list with a rebuild function.
+- Changes to the existing lens and prism behavior. The =iso= struct becomes
+  transparent (requirement 14); its operations keep their current behavior.
+
+* Requirements
+
+1. The =traversal= constructor takes a foci function and a rebuild function
+   and returns a traversal. The foci function takes a structure and returns
+   the focused values as a list. The rebuild function takes a structure and a
+   list of new values, one per focus, and returns the rebuilt structure.
+2. =foci-t= views through a traversal. It returns the list of focused values
+   in the order the foci function returns them, and the empty list when
+   nothing is focused.
+3. =rebuild-t= rebuilds through a traversal. It takes a structure and a list
+   of new values, one per focus, and returns the rebuilt structure.
+4. =over-t= modifies through a traversal. It applies the update function to
+   each focused value and rebuilds with the results. With no foci it returns
+   the structure unchanged.
+5. =set-t= replaces every focused value with a given value. It behaves as
+   =over-t= with an update function that ignores its argument and returns the
+   new value. With no foci it returns the structure unchanged.
+6. A traversal adds no checks of its own. The foci function decides which
+   values are focused and in which order, and the rebuild function decides
+   what a rebuilt structure looks like. The traversal operations raise no
+   exceptions of their own ([[file:../decisions/0003-pure-and-effectful-code.org][decision
+   0003]], item 5). Passing =rebuild-t= a list whose length differs from the
+   number of foci is misuse of the API, and its result is unspecified.
+7. Every traversal obeys the four traversal laws, for every structure =s=
+   and every list =vs= with one value per focus:
+   - Set-get: rebuilding =s= with the list that viewing =s= returns gives =s=.
+   - Get-set: viewing the structure that rebuilding =s= with =vs= returns
+     gives =vs=.
+   - Set-set: rebuilding =s= with =vs= and then with =vs'= gives the same
+     structure as rebuilding =s= with =vs'= alone.
+   - Fixed order: viewing returns the foci in a fixed order that depends only
+     on the structure's shape, never on the values.
+8. Modifying through a traversal obeys three laws, which follow from
+   requirement 7:
+   - =over-t= with the identity function returns the structure unchanged, for
+     every structure.
+   - Viewing after =set-t= returns a list that holds the set value once per
+     focus.
+   - A later =set-t= supersedes an earlier one: setting =v2= after setting
+     =v1= gives the same structure as setting =v2= alone.
+9. Two traversals compose into a traversal. =compose-traversal= takes an
+   inner traversal and an outer traversal and applies the outer one first,
+   the way =compose-lens= does. =traversal-compose= chains two or more
+   traversals, the way =lens-compose= does. The composed traversal focuses
+   the inner foci of each outer focus, in order, and rebuilds through both
+   parts. It obeys the traversal laws when both parts do.
+10. A traversal composes with a lens or an iso in either order, and each
+    composition is a traversal that obeys the traversal laws when both parts
+    obey theirs. The iso converts each focus toward the traversal and back; it
+    is total in both directions, so the composition needs no no-match
+    handling ([[file:../../research/traversals.org][traversals research]]).
+    The implementation plan names the composition operations for requirements
+    10 to 13.
+11. A traversal composes with a prism in either order, and the composition is
+    a traversal. A prism part that does not match contributes no foci, and
+    modifying returns that part unchanged. The composition obeys the
+    traversal laws when both parts obey theirs.
+12. A lens composes with a prism in either order, and the composition is a
+    traversal that focuses zero or one value. When the prism side does not
+    match, viewing returns the empty list and modifying returns the structure
+    unchanged. The result is a traversal, so it has no review operation: the
+    lens side needs an existing structure to write into, and building without
+    one is impossible ([[file:../../research/traversals.org][traversals
+    research]]). The prism spec deferred this composition to this feature.
+13. A lens composes with an iso in either order, and two isos compose. A lens
+    composed with an iso views and sets through both parts and obeys the lens
+    laws when both parts obey theirs. Two isos compose into an iso that
+    converts through both and obeys the iso laws when both parts obey theirs.
+    These pairs complete the set that =compose-optics= covers (requirement
+    15).
+14. The =iso= struct is transparent, so that =compose-optics= can dispatch on
+    it (requirement 15): run-time type inspection sees transparent structs
+    only. The iso operations keep their current behavior.
+15. =compose-optics= composes any two optics. It takes an inner optic and an
+    outer optic, applies the outer one first the way =compose-lens= does, and
+    returns the composed optic. It dispatches on the types of both arguments
+    and calls the composition operation for that pair, using the multimethod
+    package. It covers all sixteen ordered pairs of the lens, iso, prism and
+    traversal types. Passing a value that is not an optic is misuse of the
+    API and raises an exception ([[file:../decisions/0003-pure-and-effectful-code.org][decision
+    0003]]).
+16. The traversal constructor, the composition operations and
+    =compose-optics= are available beside the lens, iso and prism operations,
+    and the manual describes them.
+
+* Architecture fit
+
+One more optic beside the lenses, the isos and the prisms, in the same optic
+family. It wraps a foci function and a rebuild function and adds no behavior
+of its own. Everything in the feature is pure: viewing returns a list,
+rebuilding and modifying return a structure, and nothing performs an effect
+([[file:../decisions/0003-pure-and-effectful-code.org][decision 0003]]). The
+feature adds no contracts
+([[file:../decisions/0001-no-contracts.org][decision 0001]]). It only adds to
+the library and breaks nothing, so it ships in a minor release
+([[file:../decisions/0002-versioning-strategy.org][decision 0002]]). The
+design follows scenario B of the
+[[file:../../research/traversals.org][traversals research]]: a first-order
+traversal beside the other optics, with one composition operation per optic
+pair. The user resolved the research open questions on 2026-12-27: the
+lens-prism result is a traversal, and foci are stored as a list with a
+rebuild function.
+
+=compose-optics= depends on the multimethod package
+([[https://github.com/lexi-lambda/racket-multimethod][lexi-lambda/racket-multimethod]]),
+which adds a package dependency to the library. Feasibility was verified on
+2026-12-27 by running the package against this repository's structs from a
+scratch file outside the repo: dispatch works on transparent structs from
+other modules when the generic and its instances share a module, fails on
+opaque structs (which is why =iso= becomes transparent), and raises an
+exception on unsupported pairs. The package describes itself as a proof of
+concept; the named composition operations keep working without it if the
+package breaks.
+
+shortcut: foci are stored as a list, which composes less well with effectful
+optics than a fold function would (research open question 2); upgrade to a
+fold when the effectful optics spec needs it.
+
+* Acceptance criteria
+
+- [ ] AC-1: The =traversal= constructor returns a traversal from a foci
+  function and a rebuild function. =foci-t= returns the foci function's
+  result, and =rebuild-t= returns the rebuild function's result (requirements
+  1-3).
+- [ ] AC-2: =over-t= and =set-t= modify every focus and return the structure
+  unchanged when nothing is focused (requirements 4, 5).
+- [ ] AC-3: The traversal operations raise no exceptions of their own, and a
+  wrong-length list passed to =rebuild-t= is misuse with an unspecified
+  result (requirement 6).
+- [ ] AC-4: The four traversal laws hold for a sample traversal, checked over
+  every structure and value list the tests use (requirement 7).
+- [ ] AC-5: The three modifying laws hold for a sample traversal (requirement
+  8).
+- [ ] AC-6: =compose-traversal= and =traversal-compose= compose traversals.
+  The composed traversal views and rebuilds correctly and obeys the four
+  traversal laws (requirement 9).
+- [ ] AC-7: Composing a traversal with a lens or an iso, in either order,
+  gives a traversal that views, rebuilds and obeys the traversal laws
+  (requirement 10).
+- [ ] AC-8: Composing a traversal with a prism, in either order, gives a
+  traversal that views, rebuilds, contributes no foci on no match and obeys
+  the traversal laws (requirement 11).
+- [ ] AC-9: Composing a lens with a prism, in either order, gives a traversal
+  that focuses zero or one value: viewing returns the empty list and
+  modifying returns the structure unchanged when the prism side does not
+  match (requirement 12).
+- [ ] AC-10: Composing a lens with an iso in either order gives a lens that
+  views, sets and obeys the lens laws, and composing two isos gives an iso
+  that converts and obeys the iso laws (requirement 13).
+- [ ] AC-11: The =iso= struct is transparent, and the iso operations keep
+  their current behavior (requirement 14).
+- [ ] AC-12: =compose-optics= composes each of the sixteen ordered pairs
+  correctly and raises an exception when given a value that is not an optic
+  (requirement 15).
+- [ ] AC-13: The traversal constructor, the composition operations and
+  =compose-optics= are available beside the lens, iso and prism operations,
+  and the manual describes them, by inspection (requirement 16).
+- [ ] AC-14: The existing lens, iso, prism, struct lens and record lens
+  behavior keeps working, and their tests pass unchanged.
+
+* Open questions
+
+None. The user resolved the research open questions on 2026-12-27: the
+lens-prism composition result is a traversal, and a traversal stores its foci
+as a list with a rebuild function. The user resolved the composition
+questions on 2026-12-27: the =iso= struct becomes transparent, and
+=compose-optics= covers all sixteen ordered pairs. The operation names
+(=foci-t=, =rebuild-t=, =over-t=, =set-t=) and the =set-t= semantics (every
+focus takes the same value) are proposals in the requirements; accepting this
+spec confirms them.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0040-write-the-traversal-spec.org][T-0040]] — spec: Write the traversal spec
+- [[file:../../tickets/T-0041-write-the-traversal-implementation-plan.org][T-0041]] — implementation plan: Write the traversal implementation plan
+- [[file:../../tickets/T-0042-create-the-traversal-test-plan.org][T-0042]] — test plan: Create the traversal test plan
+- [[file:../../tickets/T-0044-implement-traversals-and-generic-optic-composition.org][T-0044]] — implementation: Implement traversals and generic optic composition
+- [[file:../../tickets/T-0045-review-the-traversal-code.org][T-0045]] — review code: Review the traversal code
+# END TICKET LINKS
+
+* Related
+
+- [[file:../../research/traversals.org][Research: traversals and lens-prism
+  composition]] (T-0026): scenario B, the proposed law analogs, and the open
+  questions the user resolved on 2026-12-27.
+- [[file:../../research/effectful-optics.org][Research: optics with effects
+  through the freer monad]] (T-0027): foci and rebuild stay pure this pass.
+- [[file:prism.org][Spec: prisms]]: lens-prism composition was deferred from
+  that spec to this feature (requirement 12).
+- [[https://github.com/lexi-lambda/racket-multimethod][The multimethod
+  package]]: multiple dispatch for =compose-optics= (requirement 15).
+- [[file:../decisions/0003-pure-and-effectful-code.org][Decision 0003. Pure
+  and effectful code are separated; handlers perform effects]].
+- [[file:../decisions/0001-no-contracts.org][Decision 0001. No runtime
+  contracts]], [[file:../decisions/0002-versioning-strategy.org][Decision
+  0002. Versioning strategy]].
+- [[file:record-lens.org][Spec: record lenses]], the model feature for specs
+  in this repository.
+- [[file:../architecture.org][Architecture]].
+- Test plan: [[file:../../test-plan/features/traversals.org][traversals]]
+  (template:
+  [[file:../../test-plan/templates/feature.org][test plan template]]).

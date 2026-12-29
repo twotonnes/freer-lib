@@ -1,0 +1,154 @@
+:PROPERTIES:
+:STATUS: draft
+:DATE: 2026-12-27
+:SPEC: ../../design/features/traversals.org
+:IMPLEMENTATION_PLAN: ../../implementation-plan/features/traversals.org
+:END:
+#+TITLE: Traversals: test plan
+
+Tests for the traversal feature: the =traversal= constructor, =foci-t=,
+=rebuild-t=, =over-t=, =set-t=, =compose-traversal=, =traversal-compose=, the
+traversal-lens, traversal-prism, traversal-iso and lens-prism composition
+operations, the lens-iso operations and the transparent =iso= struct in
+=src/iso/main.rkt=, and =compose-optics= in =src/compose/main.rkt=. The plan
+has 30 cases, all in =(module+ test)= blocks next to the procedures they test,
+plus 3 manual checks. Specification:
+[[file:../../design/features/traversals.org][traversal spec]], implementation
+plan:
+[[file:../../implementation-plan/features/traversals.org][traversal
+implementation plan]].
+
+* Fixture
+
+Defined once per test module, mirroring the implementation plan's
+pseudo-examples, which were verified by running them as scratch files on
+2026-12-27:
+
+- =list-t= — the traversal over every element of a list:
+  =(traversal (lambda (s) s) (lambda (vs s) vs))=.
+- =cars-t= — the traversal over the =car= of each pair in a list:
+  =(traversal (lambda (s) (map car s)) (lambda (vs s) (map (lambda (v p) (cons v (cdr p))) vs s)))=.
+- =left= — the lens from the lens tests (lens/lens.rkt:18):
+  =(lens first (lambda (nv s) (list-set s 0 nv)))=.
+- =none=, =some= and =some-prism= — the sum type and lawful prism from the
+  prism tests (prism/main.rkt, Fixture).
+- =double= — the iso from the iso tests (iso/main.rkt:31):
+  =(iso (lambda (x) (* 2 x)) (lambda (y) (/ y 2)))=.
+- =vector-list= — an iso between a vector and a list, =to= converting the
+  vector to a list:
+  =(iso vector->list list->vector)=. Used where the outer optic converts the
+  structure first (cases 17, 25, 29).
+- =maybe-iso= and =just-prism= — the iso and prism from the prism test plan,
+  for the prism-iso pair in case 29.
+- Focused values that stress the operations: numbers, =#f=, ='x=, and empty
+  lists.
+
+The cases pin the procedure names by using them: a wrong name does not
+compile in the test module.
+
+* Cases
+** traversal, foci-t, rebuild-t (src/traversal/main.rkt)
+1. traversal: should build a traversal whose =foci-t= applies the foci function and whose =rebuild-t= applies the rebuild function when the constructor is called with both. Given =list-t=. Then =(foci-t list-t '(1 2 3))= is ='(1 2 3)= and =(rebuild-t list-t '(4 5 6) '(1 2 3))= is ='(4 5 6)=.
+2. foci-t: should return the foci in the foci function's order, and the empty list when nothing is focused. Given =cars-t= and =list-t=. Then =(foci-t cars-t '((1 . a) (2 . b)))= is ='(1 2)= and =(foci-t list-t '())= is ='()=.
+3. foci-t: should return the foci function's result without raising when the structure is a foreign value. Given =42=. Then =(foci-t list-t 42)= is =42= and no exception is raised (the foci function decides, requirement 6).
+
+** over-t, set-t (src/traversal/main.rkt)
+4. over-t: should apply the update function to every focus and rebuild when the structure has foci. Given =list-t=. Then =(over-t list-t add1 '(1 2 3))= is ='(2 3 4)=.
+5. over-t, set-t: should return the structure unchanged when nothing is focused. Given ='()=. Then =(over-t list-t add1 '())= is ='()= and =(set-t list-t 9 '())= is ='()=.
+6. set-t: should replace every focus with the given value. Given =list-t=. Then =(set-t list-t 0 '(1 2 3))= is ='(0 0 0)=.
+
+** Traversal laws (src/traversal/main.rkt)
+7. foci-t, rebuild-t: should obey the four traversal laws for a sample traversal over every fixture structure. Given =list-t= with ='(1 2 3)= and =cars-t= with ='((1 . a) (2 . b))=, and =vs= a list with one value per focus. Then set-get: =(rebuild-t t (foci-t t s) s)= is =s=; get-set: =(foci-t t (rebuild-t t vs s))= is =vs=; set-set: =(rebuild-t t vs' (rebuild-t t vs s))= is =(rebuild-t t vs' s)=; fixed order: two structures of the same shape give foci in the same positional order, for example =(foci-t cars-t '((9 . a) (8 . b)))= is ='(9 8)=, positions unchanged by the values.
+
+** Modifying laws (src/traversal/main.rkt)
+8. over-t: should return the structure unchanged when the update function is the identity, for every structure. Given ='(1 2 3)=, ='()= and ='((1 . a) (2 . b))= with the matching traversal. Then =(over-t t (lambda (x) x) s)= is =s= for each.
+9. set-t: should return a list holding the set value once per focus when viewed after setting. Given =list-t=. Then =(foci-t list-t (set-t list-t 7 '(1 2 3)))= is ='(7 7 7)=.
+10. set-t: should keep only the later value when set twice. Given =list-t=. Then =(set-t list-t 2 (set-t list-t 1 '(1 2 3)))= is =equal?= to =(set-t list-t 2 '(1 2 3))=
+
+** compose-traversal, traversal-compose (src/traversal/main.rkt)
+11. compose-traversal: should focus the inner foci of each outer focus in order and rebuild through both parts. Given =tt= is =(compose-traversal list-t list-t)= and =tc= is =(compose-traversal cars-t list-t)=. Then =(foci-t tt '((1 2) (3 4)))= is ='(1 2 3 4)= and =(rebuild-t tt '(9 8 7 6) '((1 2) (3 4)))= is ='((9 8) (7 6))=; =(foci-t tc '(((1 . a) (2 . b)) ((3 . c))))= is ='(1 2 3)= and =(rebuild-t tc '(9 8 7) '(((1 . a) (2 . b)) ((3 . c))))= is ='(((9 . a) (8 . b)) ((7 . c)))=
+12. traversal-compose: should chain three traversals when given three. Given =chained= is =(traversal-compose list-t list-t list-t)=. Then =(foci-t chained '(((1 2)) ((3 4))))= is ='(1 2 3 4)= and =(rebuild-t chained '(9 8 7 6) '(((1 2)) ((3 4))))= is ='(((9 8)) ((7 6)))= (the rebuild preserves the structure's nesting; corrected 2026-12-27 after the first test run caught a wrong expected value)
+13. compose-traversal: should obey the four traversal laws when both parts obey them. Given =tt= from case 11 and =s= is ='((1 2) (3 4))=. Then set-get, get-set and set-set hold for =tt=, as in case 7.
+
+** Traversal-lens and traversal-iso composition (src/traversal/main.rkt)
+14. compose-lens-traversal: should view each outer focus through the lens and rebuild each back through it. Given =lt= is =(compose-lens-traversal left list-t)=. Then =(foci-t lt '((1 2) (3 4)))= is ='(1 3)= and =(rebuild-t lt '(9 8) '((1 2) (3 4)))= is ='((9 2) (8 4))=
+15. compose-traversal-lens: should focus inside the lens view and rebuild back through the lens. Given =tl= is =(compose-traversal-lens list-t left)=. Then =(foci-t tl '((1 2 3) x))= is ='(1 2 3)= and =(rebuild-t tl '(9 8 7) '((1 2 3) x))= is ='((9 8 7) x)=
+16. compose-iso-traversal: should convert each focus toward the traversal and back. Given =it= is =(compose-iso-traversal double list-t)=. Then =(foci-t it '(1 2 3))= is ='(2 4 6)= and =(rebuild-t it '(10 20 30) '(1 2 3))= is ='(5 10 15)=
+17. compose-traversal-iso: should convert the structure, focus inside the converted value, and convert back. Given =ti= is =(compose-traversal-iso list-t vector-list)=. Then =(foci-t ti '#(1 2 3))= is ='(1 2 3)= and =(rebuild-t ti '(4 5 6) '#(1 2 3))= is ='#(4 5 6)=
+18. compose-lens-traversal, compose-traversal-lens, compose-iso-traversal, compose-traversal-iso: should obey the traversal laws when both parts obey theirs. Given the four composed traversals from cases 14-17 and a sample structure for each. Then set-get and get-set hold for each, as in case 7.
+
+** Traversal-prism composition (src/traversal/main.rkt)
+19. compose-prism-traversal: should contribute no foci for an outer focus that does not match and keep it unchanged on rebuild. Given =pt= is =(compose-prism-traversal some-prism list-t)= and =s= is =(list (some 1) (none) (some 3))=. Then =(foci-t pt s)= is ='(1 3)= and =(rebuild-t pt '(9 8) s)= is =(list (some 9) (none) (some 8))=
+20. compose-traversal-prism: should give zero foci and return the structure unchanged when the outer prism does not match. Given =tp= is =(compose-traversal-prism list-t some-prism)=. Then =(foci-t tp (none))= is ='()= and =(rebuild-t tp '() (none))= is =(none)=; and on a match, =(foci-t tp (some '(1 2 3)))= is ='(1 2 3)= and =(rebuild-t tp '(9 8 7) (some '(1 2 3)))= is =(some '(9 8 7))=
+21. compose-prism-traversal, compose-traversal-prism: should obey the traversal laws when both parts obey theirs, including on structures that do not match. Given =pt= and =tp= from cases 19 and 20. Then set-get and get-set hold for each, on matched and unmatched structures, as in case 7.
+
+** Lens-prism composition (src/traversal/main.rkt)
+22. compose-lens-prism: should focus zero or one value and return the structure unchanged on no match. Given =lp= is =(compose-lens-prism left some-prism)=. Then =(foci-t lp (some '(1 2)))= is ='(1)=; =(foci-t lp (none))= is ='()=; =(rebuild-t lp '(9) (some '(1 2)))= is =(some '(9 2))=; =(rebuild-t lp '() (none))= is =(none)=; =(over-t lp add1 (some '(1 2)))= is =(some '(2 2))=; =(over-t lp add1 (none))= is =(none)=
+23. compose-prism-lens: should focus zero or one value and return the structure unchanged on no match, with the parts swapped. Given =pl= is =(compose-prism-lens some-prism left)=. Then =(foci-t pl (list (some 5) 'x))= is ='(5)=; =(foci-t pl (list '(1 2) 'x))= is ='()=; =(rebuild-t pl '(9) (list (some 5) 'x))= is =(list (some 9) 'x)=; =(rebuild-t pl '() (list '(1 2) 'x))= is =(list '(1 2) 'x)=
+24. compose-lens-prism, compose-prism-lens: should obey the traversal laws when both parts obey theirs, on matched and unmatched structures. Given =lp= and =pl= from cases 22 and 23. Then set-get and get-set hold for each, as in case 7. The result has no review operation: a traversal exposes none (requirement 12).
+
+** Lens-iso and iso-iso composition (src/iso/main.rkt)
+25. compose-lens-iso: should view and set through both parts and obey the lens laws. Given =li= is =(compose-lens-iso left vector-list)=. Then =(view-l li '#(1 2))= is =1= and =(set-l li 9 '#(1 2))= is ='#(9 2)=; and the lens laws hold: =(view-l li (set-l li 9 '#(1 2)))= is =9= and =(set-l li (view-l li '#(1 2)) '#(1 2))= is ='#(1 2)=
+26. compose-iso-lens: should view and set through both parts and obey the lens laws. Given =il= is =(compose-iso-lens double left)=. Then =(view-l il '(3 4))= is =6= and =(set-l il 10 '(3 4))= is ='(5 4)=; and the lens laws hold for =il=.
+27. compose-iso: should convert through both isos and obey the iso laws. Given =ii= is =(compose-iso double (iso add1 sub1))=. Then =(iso-to ii 3)= is =8= and =(iso-from ii (iso-to ii 3))= is =3=
+
+** iso transparency (src/iso/main.rkt)
+28. iso: should compare field-wise when two isos are built from the same functions, and keep its operations unchanged. Given =i1= and =i2= are both =(iso add1 sub1)=. Then =(equal? i1 i2)= is =#t= (a transparent struct compares by fields; an opaque one would compare by identity), and =(iso-to i1 3)= is =4= and =(iso-from i1 4)= is =3=
+
+** compose-optics (src/compose/main.rkt)
+29. compose-optics: should compose each of the sixteen ordered pairs like the named operation for that pair. Given the fixture optics. Then each pair gives the expected result on its sample input: =(foci-t (compose-optics list-t list-t) '((1 2) (3 4)))= is ='(1 2 3 4)= (traversal-traversal); =(foci-t (compose-optics left list-t) '((1 2) (3 4)))= is ='(1 3)= (lens-traversal); =(foci-t (compose-optics list-t left) '((1 2 3) x))= is ='(1 2 3)= (traversal-lens); =(foci-t (compose-optics some-prism list-t) (list (some 1) (none)))= is ='(1)= (prism-traversal); =(foci-t (compose-optics list-t some-prism) (some '(1 2)))= is ='(1 2)= (traversal-prism); =(foci-t (compose-optics double list-t) '(1 2))= is ='(2 4)= (iso-traversal); =(foci-t (compose-optics list-t vector-list) '#(1 2))= is ='(1 2)= (traversal-iso); =(foci-t (compose-optics left some-prism) (some '(1 2)))= is ='(1)= (lens-prism); =(foci-t (compose-optics some-prism left) (list (some 5) 'x))= is ='(5)= (prism-lens); =(view-l (compose-optics left left) '((1 2) (3 4)))= is =1= (lens-lens); =(view-l (compose-optics left vector-list) '#(1 2))= is =1= (lens-iso); =(view-l (compose-optics double left) '(3 4))= is =6= (iso-lens); =(iso-to (compose-optics double (iso add1 sub1)) 3)= is =8= (iso-iso); =(preview-p (compose-optics some-prism some-prism) (some (some 3)))= is =3= (prism-prism); =(preview-p (compose-optics just-prism maybe-iso) (some 3))= is =3= (prism-iso); =(preview-p (compose-optics double some-prism) (some 3))= is =6= (iso-prism)
+30. compose-optics: should raise an exception when given a value that is not an optic. Given =42=. Then =(compose-optics left 42)= raises and =(compose-optics 42 42)= raises (misuse of the API, requirement 15; the exact error is the package's, not pinned).
+
+* Coverage
+| Spec item | Cases / check |
+|-----------+---------------|
+| AC-1: constructor, =foci-t= applies foci, =rebuild-t= applies rebuild | 1, 2 |
+| AC-2: =over-t= and =set-t= modify every focus, unchanged when nothing is focused | 4, 5, 6 |
+| AC-3: no exceptions of their own; wrong-length list is misuse with unspecified result | 3, and every lawful case runs without the operations raising; the wrong-length result is unspecified and not pinned (Gaps) |
+| AC-4: the four traversal laws | 7 |
+| AC-5: the three modifying laws | 8, 9, 10 |
+| AC-6: =compose-traversal= and =traversal-compose=, with the laws | 11, 12, 13 |
+| AC-7: traversal with lens or iso, both orders, with the laws | 14, 15, 16, 17, 18 |
+| AC-8: traversal with prism, both orders, no foci on no match, with the laws | 19, 20, 21 |
+| AC-9: lens with prism, both orders, zero or one focus | 22, 23, 24 |
+| AC-10: lens with iso both orders and iso with iso, with the result laws | 25, 26, 27 |
+| AC-11: transparent =iso= struct, operations unchanged | 28, and the unchanged iso tests under =make test= (manual check 3) |
+| AC-12: =compose-optics= over all sixteen pairs, raises on a non-optic | 29, 30 |
+| AC-13: API beside the other optics, described in the manual | manual checks 1 and 2 |
+| AC-14: existing lens, iso, prism, struct lens and record lens behavior unchanged, tests pass | manual check 3, and =make test= runs their unchanged tests |
+
+* Manual Checks
+- AC-13, re-export: the root =main.rkt= exports the traversal and compose APIs beside the lens, iso and prism APIs. A test module inside the new modules cannot require the root =main.rkt= (it would cycle), and the spec states this criterion by inspection. Steps: open =main.rkt=. Confirm that ="src/traversal/main.rkt"= and ="src/compose/main.rkt"= are in the require list beside ="src/prism/main.rkt"= and that matching =(all-from-out ...)= lines are in the provide list.
+- AC-13, documentation: the manual describes the new API. Documentation text is not observable from the test suite. Steps: open =scribblings/manual.scrbl= and confirm it includes ="traversal/overview.scrbl"= after the prism include; open =scribblings/traversal/core.scrbl= and confirm it documents the constructor, =foci-t=, =rebuild-t=, =over-t=, =set-t=, the composition operations and =compose-optics= under =@defmodule[freer-lib/src/traversal/main]= and =@defmodule[freer-lib/src/compose/main]=; open =scribblings/iso/core.scrbl= and confirm the =iso= struct is documented as transparent, the opacity sentence is gone, and =compose-lens-iso=, =compose-iso-lens= and =compose-iso= are documented.
+- AC-14 and AC-11, untouched behavior: the existing tests pass unchanged and the modifications are exactly the planned ones. Steps: run =make test= and confirm the lens, iso, prism, struct lens and record lens tests pass; inspect =git diff= and confirm =src/lens/lens.rkt= changed only in its =provide= list (the =compose-lens= export), =src/iso/main.rkt= changed only in the struct keyword, the three new operations and their tests, and =src/prism/= and the rest of =src/lens/= are unmodified, with every existing =(module+ test)= block unchanged.
+
+* Assumptions
+- The transparent fixture structs compare by field values, so the cases write expected values as fresh constructor calls.
+- =no-match= is detected in the cases with =eq?= against the exported =no-match= binding, the same test the implementation plan specifies.
+- The laws run on the fixture values, not generated over all values. "For every value" rests on the spec placing the law obligation on the traversal's own foci and rebuild functions (requirement 7); the cases pin that the plan's operations preserve the laws for lawful parts.
+- Case 29 pins dispatch by expected behavior on one sample input per pair, not by equivalence with the named operations over many inputs; the named operations are pinned by cases 11-27.
+- Case 28 pins transparency through =equal?=: field-wise comparison of two isos built from the same function bindings. Printing and inspection are not pinned.
+- =vector-list= converts a vector to a list with =iso-to=, so the cases that convert the structure first pass vectors (cases 17, 25, 29).
+
+* Gaps
+- The result of passing =rebuild-t= a wrong-length list is unspecified by the spec (requirement 6) and is deliberately not pinned by any case; what the helpers do on misuse varies per traversal.
+- No automated case covers the re-export or the manual sections; both are manual checks (AC-13). A test module inside the new modules cannot require the root =main.rkt= without cycling.
+- The laws are not generated over many values; they run on the fixture values listed in the cases.
+- Case 29 checks one sample input per pair; pair interactions beyond the sample are covered by the named operations' own cases.
+- The exact exception =compose-optics= raises on a non-optic is the multimethod package's =hash-ref= error and is pinned only as "raises some exception".
+- Performance is not tested. The spec has no performance criterion.
+
+* Open questions
+None.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0042-create-the-traversal-test-plan.org][T-0042]] — test plan: Create the traversal test plan
+- [[file:../../tickets/T-0043-write-the-traversal-tests.org][T-0043]] — tests: Write the traversal tests
+- [[file:../../tickets/T-0046-run-the-traversal-test-suite.org][T-0046]] — test run: Run the traversal test suite
+# END TICKET LINKS
+
+* Related
+- [[file:../../design/features/traversals.org][Spec: Traversals]] (accepted 2026-12-27).
+- [[file:../../implementation-plan/features/traversals.org][Implementation plan: Traversals]] (accepted 2026-12-27).
+- [[file:prism.org][Test plan: Prisms]]: the model plan; its fixtures =some-prism=, =double=, =maybe-iso= and =just-prism= are reused here.

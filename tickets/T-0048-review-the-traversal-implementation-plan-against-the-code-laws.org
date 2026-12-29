@@ -1,0 +1,56 @@
+#+TITLE: T-0048 Review the traversal implementation plan against the code laws
+:PROPERTIES:
+:ID: T-0048
+:STATUS: done
+:TYPE: review-code
+:DATE: 2026-12-29
+:END:
+:FEATURE: traversals
+
+* Outcome
+The accepted traversal implementation plan is reviewed against the code laws and the semantic check per the code-review-laws skill: line citations verified, names checked against the neighbouring code, pseudo-examples run in a scratch file. Findings are recorded in the ticket Result; meaning-changing findings are reported, not fixed.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/traversals.org][implementation plan: Traversals implementation plan]]
+- depends-on: [[file:T-0047-review-the-traversal-implementation-plan-tickets.org][T-0047]] — review: Review the traversal implementation plan tickets
+- required-by: [[file:T-0044-implement-traversals-and-generic-optic-composition.org][T-0044]] — implementation: Implement traversals and generic optic composition
+# END TICKET LINKS
+
+* Result
+
+Review completed by the parent-spawned reviewer (traversal-laws-reviewer) on
+2026-12-27; handoff relayed by the orchestrator. The accepted plan
+implementation-plan/features/traversals.org was reviewed against the code laws
+and the semantic check; all line citations were verified against the working
+tree, and the plan's pseudo-examples were run in a scratch file outside the
+repo (52 rackunit checks; file deleted). Wording-only fixes are in the working
+tree of the plan, with no meaning or spec change, applied by the orchestrator
+after verifying each citation against the files: lens/lens.rkt provide list is
+3-9 (was 3-8); root main.rkt prism lines are 11 and 21 (were 10, 19, the iso
+lines); scribblings/iso/core.scrbl opacity sentence is at line 24 (was 20);
+prism/main.rkt struct prism is at 18 (was 17), no-match at 20 (was 21), set-p
+at 36 (was 35), compose-prism/compose-prism-iso/compose-iso-prism at 40/51/56
+(were 37/47/53); iso/main.rkt require cited as 5-6 (was 5); the nonexistent
+"lens-set'" citation replaced with the set function behind set-l
+(lens/lens.rkt:33); the Summary's "three lens-iso composition operations"
+relabeled "the three composition operations of requirement 13" (compose-iso is
+iso-iso); a stray quote in the set-get pseudo-example line deleted (the
+scratch's single failing check was this typo; the corrected line passes); the
+coverage row for requirement 6 reworded (a too-short list raises in take, a
+too-long list is truncated by split-counts, not "raise on a wrong-length
+list"); the rebuild argument order added to the plan's fixed defaults.
+
+No finding changes the plan's meaning or the spec's meaning. One observation
+reported to the user, not fixed (spec changes need their own ticket): spec
+requirements 1 and 3 word rebuild as taking "a structure and a list of new
+values" while the plan fixes new-values-first; the repo pattern is that specs
+describe loosely and plans fix argument order as defaults (the prism plan did
+the same for over-p), so the plan now records the order explicitly among its
+defaults and no spec change is proposed. The reviewer also confirmed the
+plan's multimethod claims against the repo's real structs: dispatch works on
+transparent structs from another module when generic and instances share a
+module, non-optic arguments raise, and multimethod's struct shadowing forces
+#:transparent. Executed per the code-review-laws skill; the reviewer edited no
+repo file.
+* Notes

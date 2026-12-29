@@ -1,0 +1,22 @@
+#+TITLE: T-0046 Run the traversal test suite
+:PROPERTIES:
+:ID: T-0046
+:STATUS: todo
+:TYPE: test-run
+:DATE: 2026-12-27
+:END:
+:FEATURE: traversals
+
+* Outcome
+The full test suite runs and passes, including the traversal tests and the unchanged lens, iso and prism tests (AC-14), and the feature's manual checks from test-plan/features/traversals.org (root re-export inspection, manual-section inspection, untouched-behavior diff) are run and reported in the ticket Result.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../test-plan/features/traversals.org][test plan: Traversals: test plan]]
+- depends-on: [[file:T-0042-create-the-traversal-test-plan.org][T-0042]] — test plan: Create the traversal test plan
+- depends-on: [[file:T-0045-review-the-traversal-code.org][T-0045]] — review code: Review the traversal code
+# END TICKET LINKS
+
+* Result
+
+* Notes

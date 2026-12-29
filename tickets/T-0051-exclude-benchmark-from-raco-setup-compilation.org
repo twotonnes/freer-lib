@@ -1,0 +1,32 @@
+#+TITLE: T-0051 Exclude benchmark/ from raco setup compilation
+:PROPERTIES:
+:ID: T-0051
+:STATUS: done
+:TYPE: chore
+:DATE: 2026-12-29
+:END:
+:FEATURE: traversals
+
+* Outcome
+info.rkt compile-omit-paths covers benchmark/ as well as research/, so raco setup compiles only the library proper. make test and make docs still pass; the benchmark tooling still runs when invoked explicitly.
+
+* Links
+# BEGIN TICKET LINKS
+- deliverable: [[file:../info.rkt][info.rkt]]
+# END TICKET LINKS
+
+* Result
+
+Done on 2026-12-27 at the user's request. info.rkt now declares
+(define compile-omit-paths '("research" "benchmark")), extending the T-0049
+exclusion to the benchmark tooling. Verified: after deleting benchmark/compiled,
+raco setup freer-lib completes with no errors and does not recreate
+benchmark/compiled (the collection walk skips the directory); make test still
+passes (335 tests); make docs still builds clean. Explicit invocation still
+works: raco make benchmark/run.rkt compiles the tooling on demand (exit 0,
+benchmark/compiled recreated), so make benchmark is unaffected — raco make on
+explicit files proceeds regardless of omit paths. The T-0050 path fix in
+benchmark/handlers.rkt stays in place: the requires are correct for explicit
+runs, and the user asked for the omission "as well", not instead. Executed
+directly in the session.
+* Notes

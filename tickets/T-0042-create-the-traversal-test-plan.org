@@ -1,0 +1,43 @@
+#+TITLE: T-0042 Create the traversal test plan
+:PROPERTIES:
+:ID: T-0042
+:STATUS: done
+:TYPE: test-plan
+:DATE: 2026-12-27
+:END:
+:FEATURE: traversals
+
+* Outcome
+test-plan/features/traversals.org exists. It maps every acceptance criterion of the accepted traversal spec (AC-1 to AC-14) to test cases or flagged manual checks, per the accepted implementation plan.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/traversals.org][spec: Traversals]]
+- input: [[file:../implementation-plan/features/traversals.org][implementation plan: Traversals implementation plan]]
+- deliverable: [[file:../test-plan/features/traversals.org][test plan: Traversals: test plan]]
+- depends-on: [[file:T-0041-write-the-traversal-implementation-plan.org][T-0041]] — implementation plan: Write the traversal implementation plan
+- required-by: [[file:T-0043-write-the-traversal-tests.org][T-0043]] — tests: Write the traversal tests
+- required-by: [[file:T-0044-implement-traversals-and-generic-optic-composition.org][T-0044]] — implementation: Implement traversals and generic optic composition
+- required-by: [[file:T-0046-run-the-traversal-test-suite.org][T-0046]] — test run: Run the traversal test suite
+# END TICKET LINKS
+
+* Result
+
+HANDED OVER on 2026-12-27; test-plan/features/traversals.org written with
+STATUS draft and this ticket set done (test plans need no acceptance per the
+test-plan-writing skill; done can be reopened if the user requests changes).
+The plan has 30 cases plus 3 manual checks, mapping AC-1 to AC-14 of the
+accepted spec: core operations and misuse behavior, the four traversal laws
+and three modifying laws on sample traversals, compose-traversal and
+traversal-compose with laws on composed traversals, the traversal-lens,
+traversal-prism, traversal-iso and lens-prism compositions in both orders with
+their laws, the lens-iso and iso-iso operations with the result laws, iso
+transparency pinned through equal?, and compose-optics pinned per ordered pair
+plus the misuse error. Fixtures mirror the implementation plan's verified
+pseudo-examples. Manual checks cover the root re-export, the manual sections
+(including the iso opacity sentence removal), and the unchanged existing
+tests. Gaps recorded: the wrong-length rebuild-t result is unspecified and not
+pinned; laws run on fixture values; compose-optics is pinned on one sample
+input per pair. Executed directly in the session, following the
+test-plan-writing skill.
+* Notes

@@ -1,0 +1,302 @@
+:PROPERTIES:
+:STATUS: accepted
+:DATE: 2026-12-27
+:SPEC: ../../design/features/traversals.org
+:END:
+#+TITLE: Traversals implementation plan
+
+* Summary
+
+Two new modules hold the feature. =src/traversal/main.rkt= holds the
+traversal struct, its four operations, and every new composition operation
+that yields a traversal, the way =src/prism/main.rkt= holds the prisms.
+=src/compose/main.rkt= holds =compose-optics= and its sixteen instances, and
+is the only module that requires the multimethod package, so the named
+operations keep working without it. The iso module gains the =#:transparent=
+keyword and the three composition operations of requirement 13; the lens
+module gains one export. The rest is re-exports, a package dependency, and manual
+sections. The pseudo-examples were verified by running them as scratch files
+outside the repo on 2026-12-27: 15 test cases passed, covering the
+operations, the traversal laws, every composition shape, the sixteen-pair
+dispatch, and the misuse error.
+
+* Architectural direction
+** New modules
+- =src/traversal/main.rkt= (=#lang racket/base=), providing
+  =(struct-out traversal)=, =foci-t=, =rebuild-t=, =over-t=, =set-t=,
+  =compose-traversal=, =traversal-compose=, =compose-lens-traversal=,
+  =compose-traversal-lens=, =compose-prism-traversal=,
+  =compose-traversal-prism=, =compose-iso-traversal=,
+  =compose-traversal-iso=, =compose-lens-prism= and =compose-prism-lens=
+  (requirements 1-12). It requires ="../lens/main.rkt"=, ="../iso/main.rkt"=
+  and ="../prism/main.rkt"= for =view-l=, =set-l=, =iso-to=, =iso-from=,
+  =preview-p=, =review-p= and =no-match=; =take=, =drop= and =append-map=
+  come from =racket/list=. One module holds the whole traversal feature the
+  way =src/iso/main.rkt= and =src/prism/main.rkt= hold theirs, and the
+  cross-type operations live beside the struct because this module already
+  requires the three optic modules for them.
+- =src/compose/main.rkt= (=#lang racket/base=), providing =compose-optics=
+  (requirement 15). It requires =multimethod= and the four optic modules,
+  defines =(define-generic (compose-optics inner outer))=, and adds one
+  =define-instance= per ordered pair, sixteen in all, each delegating to the
+  named composition operation for that pair. The module defines no structs:
+  requiring multimethod shadows racket/base's =struct= with a form that
+  forces =#:transparent= (verified 2026-12-27), so struct definitions do not
+  belong here. Keeping the package in its own module also isolates the
+  dependency, so the named operations keep working if the package breaks
+  (spec, Architecture fit).
+- =scribblings/traversal/overview.scrbl= and
+  =scribblings/traversal/core.scrbl=: the manual section for traversals and
+  the new composition operations, mirroring =scribblings/prism/=
+  (requirement 16). =core.scrbl= documents the API under
+  =@defmodule[freer-lib/src/traversal/main]= and
+  =@defmodule[freer-lib/src/compose/main]=, the way
+  =scribblings/prism/core.scrbl= documents the prism API.
+
+** Extended modules
+- =src/iso/main.rkt=: add =#:transparent= to the =iso= struct (requirement
+  14) and add =compose-lens-iso=, =compose-iso-lens= and =compose-iso=
+  (requirement 13). The module already requires ="../lens/main.rkt"=
+  (iso/main.rkt:5-6), and the prism precedent places cross-type compositions in
+  the dependent module (=compose-prism-iso= lives in =src/prism/main.rkt=,
+  which requires the iso module). The lens module cannot host the lens-iso
+  operations: the iso module requires the lens module, so the reverse require
+  would cycle.
+- =src/lens/lens.rkt=: add =compose-lens= to the =provide= list
+  (lens/lens.rkt:3-9). The compose module's lens-lens instance calls it as a
+  function; the export is additive and changes no behavior (AC-14). The
+  =lens-compose= macro also works with variables cross-module (verified), but
+  exporting the function keeps instance delegation uniform.
+- Root =main.rkt=: require the two new modules and add =(all-from-out ...)=
+  lines beside the prism line (main.rkt:11, 21), so the new API leaves
+  through the same entry point (requirement 16).
+- =info.rkt=: add ="multimethod"= to =deps= (info.rkt:6), the package
+  dependency requirement 15 introduces.
+- =scribblings/manual.scrbl=: add
+  =@include-section["traversal/overview.scrbl"]= after the prism include
+  (manual.scrbl:23) (requirement 16).
+- =scribblings/iso/core.scrbl=: update the =@defstruct[iso ...]=
+  documentation, which currently states "The structure type is opaque"
+  (core.scrbl:24); add =#:transparent= and replace that sentence (requirement
+  14, AC-11).
+
+** Reused, generalized and moved code
+- Reused unchanged: =view-l= and =set-l= (lens/lens.rkt:23, 33), =preview-p=,
+  =review-p= and =no-match= (prism/main.rkt:23, 27, 20), =iso-to= and
+  =iso-from= (iso/main.rkt:11, 15) in the composition operations;
+  =compose-prism=, =compose-prism-iso= and =compose-iso-prism=
+  (prism/main.rkt:40, 51, 56) as the compose module's prism-pair instances.
+- The composition shape is reused from =compose-lens= (lens/lens.rkt:80):
+  every =compose-<inner>-<outer>= takes =(inner outer)= and applies the outer
+  optic first. =traversal-compose= reuses the =lens-compose= macro shape
+  verbatim (lens/lens.rkt:100-101).
+- The argument-order convention is reused: the optic first, then the update
+  function or new values, then the structure (lens/lens.rkt:23, 33, 70;
+  prism/main.rkt:31, 36).
+- The no-match handling of =over-p= (prism/main.rkt:31-33) is reused in the
+  prism-involving compositions: a part that does not match contributes no
+  foci and stays unchanged on rebuild.
+- The test style is reused: =module+ test= blocks with rackunit inside the
+  source files, next to the procedures they test. The test cases come from
+  the test plan.
+- =define-generic= and =define-instance= from the multimethod package realize
+  =compose-optics=. Feasibility was verified on 2026-12-27 by running the
+  package against this repository's structs from scratch files outside the
+  repo: dispatch works on transparent structs from other modules when the
+  generic and its instances share a module, opaque structs are invisible to
+  its run-time inspection (which is why =iso= becomes transparent), and
+  unsupported arguments raise an exception.
+- Nothing is generalized or moved.
+
+** Removed or consolidated code
+- Nothing. The feature only adds, plus the one-word iso transparency change,
+  so it ships in a minor release (decision 0002). The existing lens, iso and
+  prism behavior keeps working (AC-14).
+
+** Structures and data
+- =(struct traversal (foci rebuild) #:transparent)=, following the =lens=
+  struct (lens/lens.rkt:14) and the =prism= struct (prism/main.rkt:18).
+- The foci function takes a structure and returns a list of focused values.
+  The rebuild function takes the new values first and the structure last,
+  mirroring the set function behind =set-l=, which takes =(new-value
+  structure)= (lens/lens.rkt:33).
+- Operation signatures: =(foci-t t s)=, =(rebuild-t t vs s)=, =(over-t t f
+  s)=, =(set-t t v s)= — optic first, structure last.
+- Composition naming: =compose-<inner>-<outer>= with arguments =(inner
+  outer)=, the outer optic applied first, mirroring =compose-lens= and the
+  prism plan's convention; same-type compositions drop the repeated type
+  (=compose-traversal=, =compose-iso=), following =compose-lens= and
+  =compose-prism=.
+- =compose-optics= takes =(inner outer)=, binary, and dispatches on both
+  argument types.
+- Defaults the spec leaves open, fixed here:
+  - Module paths =src/traversal/main.rkt= and =src/compose/main.rkt=.
+  - A private =split-counts= helper in =src/traversal/main.rkt= splits a
+    value list into per-focus chunks for the compositions that rebuild
+    through two traversals.
+  - =compose-lens= exported from =src/lens/lens.rkt=.
+  - The rebuild function's argument order (new values first, structure last)
+    and the operation signatures; the spec states what =rebuild-t= takes
+    without pinning the order (requirements 1, 3), and the plan fixes it as a
+    default, the way the prism plan fixed =over-p='s order.
+  - Operation names =foci-t=, =rebuild-t=, =over-t=, =set-t= (the spec's
+    proposals, confirmed at spec acceptance).
+
+* Pseudo-examples
+#+begin_src racket
+;; The struct and the operations (src/traversal/main.rkt), optic first,
+;; structure last, following view-l/set-l/over-l (lens/lens.rkt:23, 33, 70):
+(struct traversal (foci rebuild) #:transparent)
+(define (foci-t t s) ((traversal-foci t) s))
+(define (rebuild-t t vs s) ((traversal-rebuild t) vs s))
+(define (over-t t f s) (rebuild-t t (map f (foci-t t s)) s))
+(define (set-t t v s) (over-t t (lambda (_) v) s))
+
+;; A lawful example traversal over every element of a list (requirement 1):
+(define list-t
+  (traversal (lambda (s) s)
+             (lambda (vs s) vs)))
+(foci-t list-t '(1 2 3))        ; (1 2 3)
+(over-t list-t add1 '(1 2 3))   ; (2 3 4)
+(set-t list-t 0 '(1 2 3))       ; (0 0 0)
+(rebuild-t list-t (foci-t list-t '(1 2 3)) '(1 2 3))  ; (1 2 3), set-get law
+
+;; Composing two traversals (requirement 9), mirroring compose-lens
+;; (lens/lens.rkt:80). split-counts is the private helper that splits the
+;; value list into one chunk per outer focus:
+(define (split-counts vs counts)
+  (if (null? counts)
+      '()
+      (cons (take vs (car counts))
+            (split-counts (drop vs (car counts)) (cdr counts)))))
+(define (compose-traversal inner outer)
+  (traversal
+   (lambda (s)
+     (append-map (lambda (o) (foci-t inner o)) (foci-t outer s)))
+   (lambda (vs s)
+     (define outer-foci (foci-t outer s))
+     (define counts (map (lambda (o) (length (foci-t inner o))) outer-foci))
+     (define chunks (split-counts vs counts))
+     (define new-outer (map (lambda (o chunk) (rebuild-t inner chunk o))
+                            outer-foci chunks))
+     (rebuild-t outer new-outer s))))
+(define-syntax-rule (traversal-compose t1 t2 ...)
+  (foldl compose-traversal t1 (list t2 ...)))  ; mirrors lens-compose
+
+;; Lens-prism composition (requirement 12), the item the prism spec deferred.
+;; The result is a traversal that focuses zero or one value and cannot
+;; review, because the lens side needs an existing structure:
+(define (compose-lens-prism inner outer)
+  (traversal
+   (lambda (s)
+     (define m (preview-p outer s))
+     (if (eq? m no-match) '() (list (view-l inner m))))
+   (lambda (vs s)
+     (define m (preview-p outer s))
+     (if (eq? m no-match)
+         s
+         (review-p outer (set-l inner (car vs) m))))))
+
+;; A prism inside a traversal (requirement 11): a part that does not match
+;; contributes no foci and stays unchanged on rebuild, reusing over-p's
+;; no-match handling (prism/main.rkt:31-33):
+(define (compose-prism-traversal inner outer)
+  (traversal
+   (lambda (s)
+     (append-map (lambda (o)
+                   (define m (preview-p inner o))
+                   (if (eq? m no-match) '() (list m)))
+                 (foci-t outer s)))
+   (lambda (vs s)
+     ;; counts are 0 for unmatched outer foci, 1 for matched ones; chunks
+     ;; split accordingly, and unmatched foci keep their old value
+     ...)))
+
+;; The lens-iso pairs (requirement 13) live in src/iso/main.rkt, which
+;; already requires the lens module:
+(define (compose-lens-iso inner outer)
+  (lens (lambda (s) (view-l inner (iso-to outer s)))
+        (lambda (v s) (iso-from outer (set-l inner v (iso-to outer s))))))
+(define (compose-iso inner outer)
+  (iso (lambda (s) (iso-to inner (iso-to outer s)))
+       (lambda (s) (iso-from outer (iso-from inner s)))))
+
+;; compose-optics (requirement 15) in src/compose/main.rkt: one generic, one
+;; instance per ordered pair, each delegating to the named operation:
+(require multimethod)
+(define-generic (compose-optics inner outer))
+(define-instance ((compose-optics lens prism) inner outer)
+  (compose-lens-prism inner outer))
+(define-instance ((compose-optics traversal traversal) inner outer)
+  (compose-traversal inner outer))
+;; ... fourteen more instances, one per remaining ordered pair ...
+(compose-optics some-lens some-prism)   ; dispatches to compose-lens-prism
+(compose-optics some-lens 42)            ; raises: misuse of the API
+#+end_src
+
+The remaining composition operations follow the same shapes: the
+lens-traversal and iso-traversal pairs map and rebuild per focus, the
+traversal-lens, traversal-prism and traversal-iso pairs convert the structure
+first and rebuild back through the outer optic, and compose-prism-lens
+mirrors compose-lens-prism with the parts swapped. All of these shapes were
+run in the verification scratch: 15 test cases passed, including the four
+traversal laws and the three modifying laws on sample and composed
+traversals, the zero-or-one focus behavior of both lens-prism orders, and the
+sixteen-pair dispatch.
+
+* Requirement coverage
+| Requirement | Where it is realized |
+|-------------+----------------------|
+| 1. constructor from a foci function and a rebuild function | =(struct traversal (foci rebuild) #:transparent)= in =src/traversal/main.rkt= |
+| 2. =foci-t= | applies =traversal-foci= |
+| 3. =rebuild-t= | applies =traversal-rebuild= |
+| 4. =over-t=, unchanged with no foci | =map= over the foci, then =rebuild-t=; with no foci the value list is empty and a lawful rebuild returns the structure |
+| 5. =set-t= | =over-t= with a constant update function |
+| 6. no checks of their own; wrong-length list is misuse | the operations are plain applications of the user's functions; a wrong-length list is misuse (requirement 6) — a too-short list raises in =take=, a too-long list is truncated by =split-counts=; no contracts (decision 0001) |
+| 7. the four traversal laws | properties of the user's foci and rebuild functions; the plan's operations preserve them (verified in the scratch); the test plan checks them |
+| 8. the three modifying laws | =over-t= and =set-t= are defined through =foci-t= and =rebuild-t=, so the laws follow from requirement 7; the test plan checks them |
+| 9. =compose-traversal=, =traversal-compose= | =src/traversal/main.rkt=, mirroring =compose-lens= and =lens-compose= (lens/lens.rkt:80, 100-101), with the private =split-counts= helper |
+| 10. traversal with lens or iso, both orders | =compose-lens-traversal=, =compose-traversal-lens=, =compose-iso-traversal=, =compose-traversal-iso= in =src/traversal/main.rkt=, reusing =view-l=, =set-l=, =iso-to=, =iso-from= |
+| 11. traversal with prism, both orders | =compose-prism-traversal=, =compose-traversal-prism= in =src/traversal/main.rkt=; no-match contributes no foci via =eq?= checks, reusing =preview-p=, =review-p=, =no-match= |
+| 12. lens with prism, both orders | =compose-lens-prism=, =compose-prism-lens= in =src/traversal/main.rkt=; the result is a traversal with zero or one focus and no review operation |
+| 13. lens with iso, both orders, and iso with iso | =compose-lens-iso=, =compose-iso-lens=, =compose-iso= in =src/iso/main.rkt=, which already requires the lens module |
+| 14. transparent =iso= struct | =#:transparent= on the struct in =src/iso/main.rkt=; the opacity sentence in =scribblings/iso/core.scrbl= replaced |
+| 15. =compose-optics= over all sixteen pairs | =src/compose/main.rkt=: =define-generic= plus sixteen =define-instance= forms delegating to the named operations; ="multimethod"= added to =deps= in =info.rkt=; non-optic arguments raise (verified) |
+| 16. API beside the other optics, described in the manual | root =main.rkt= re-exports beside the prism line; =scribblings/traversal/= section included from =scribblings/manual.scrbl= |
+| AC-1 to AC-14 | the same rows as requirements 1-16 and the untouched lens and prism modules; the test plan maps each AC to its cases |
+
+* Open questions
+
+None. The module paths, operation names, and the =compose-lens= export are
+fixed defaults listed under Structures and data; accepting this plan confirms
+them.
+
+* Tickets
+# BEGIN TICKET LINKS
+- [[file:../../tickets/T-0041-write-the-traversal-implementation-plan.org][T-0041]] — implementation plan: Write the traversal implementation plan
+- [[file:../../tickets/T-0042-create-the-traversal-test-plan.org][T-0042]] — test plan: Create the traversal test plan
+- [[file:../../tickets/T-0043-write-the-traversal-tests.org][T-0043]] — tests: Write the traversal tests
+- [[file:../../tickets/T-0044-implement-traversals-and-generic-optic-composition.org][T-0044]] — implementation: Implement traversals and generic optic composition
+- [[file:../../tickets/T-0045-review-the-traversal-code.org][T-0045]] — review code: Review the traversal code
+- [[file:../../tickets/T-0047-review-the-traversal-implementation-plan-tickets.org][T-0047]] — review: Review the traversal implementation plan tickets
+- [[file:../../tickets/T-0048-review-the-traversal-implementation-plan-against-the-code-laws.org][T-0048]] — review code: Review the traversal implementation plan against the code laws
+# END TICKET LINKS
+
+* Related
+- Spec: [[file:../../design/features/traversals.org][Traversals]] (accepted
+  2026-12-27).
+- [[file:../../research/traversals.org][Research: traversals and lens-prism
+  composition]] (T-0026): scenario B and the law analogs this plan realizes.
+- [[file:../../research/effectful-optics.org][Research: optics with effects
+  through the freer monad]] (T-0027): foci and rebuild stay pure this pass.
+- [[file:prism.org][Implementation plan: prisms]]: the model plan; its
+  composition naming and module placement conventions are reused here.
+- [[https://github.com/lexi-lambda/racket-multimethod][The multimethod
+  package]]: multiple dispatch for =compose-optics= (requirement 15).
+- [[file:../../design/decisions/0003-pure-and-effectful-code.org][Decision
+  0003. Pure and effectful code]]: everything here is pure; misuse raises.
+- [[file:../../design/decisions/0001-no-contracts.org][Decision 0001. No
+  runtime contracts]], [[file:../../design/decisions/0002-versioning-strategy.org][Decision
+  0002. Versioning strategy]].
+- Test plan: [[file:../../test-plan/features/traversals.org][traversals]]
+  (written after this plan is accepted).

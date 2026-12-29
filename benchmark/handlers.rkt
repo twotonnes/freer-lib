@@ -6,12 +6,12 @@
  null-log-sink)
 
 (require
- "../effects/env-effect.rkt"
- "../effects/failure-effect.rkt"
- "../effects/id-effect.rkt"
- "../effects/log-effect.rkt"
- "../effects/rnd-effect.rkt"
- "../effects/state-effect.rkt")
+ "../src/effects/env-effect.rkt"
+ "../src/effects/failure-effect.rkt"
+ "../src/effects/id-effect.rkt"
+ "../src/effects/log-effect.rkt"
+ "../src/effects/rnd-effect.rkt"
+ "../src/effects/state-effect.rkt")
 
 ;; Discards the log-effect it is given.
 ;; Type: (-> Any Void)
@@ -87,8 +87,8 @@
 (module+ test
   (require
    rackunit
-   "../freer-monad.rkt"
-   "../try-catch.rkt")
+   "../src/freer-monad.rkt"
+   "../src/try-catch.rkt")
 
   (struct mystery ())
 

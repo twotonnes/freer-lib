@@ -21,3 +21,4 @@ This library implements a lightweight system for extensible algebraic effects. I
 @include-section["lens/overview.scrbl"]
 @include-section["iso/overview.scrbl"]
 @include-section["prism/overview.scrbl"]
+@include-section["traversal/overview.scrbl"]

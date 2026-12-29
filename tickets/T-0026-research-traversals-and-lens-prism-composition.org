@@ -17,6 +17,7 @@ research/traversals.org exists with STATUS final. It explains what a traversal i
 - input: [[file:../src/lens/lens.rkt][src/lens/lens.rkt]]
 - deliverable: [[file:../research/traversals.org][research: Traversals and lens-prism composition]]
 - required-by: [[file:T-0029-write-the-prism-spec.org][T-0029]] — spec: Write the prism spec
+- required-by: [[file:T-0040-write-the-traversal-spec.org][T-0040]] — spec: Write the traversal spec
 # END TICKET LINKS
 
 * Result

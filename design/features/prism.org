@@ -156,6 +156,7 @@ deferred to the future traversal feature.
 - [[file:../../tickets/T-0034-implement-core-prisms.org][T-0034]] — implementation: Implement core prisms
 - [[file:../../tickets/T-0035-review-the-prism-code.org][T-0035]] — review code: Review the prism code
 - [[file:../../tickets/T-0036-run-the-prism-test-suite.org][T-0036]] — test run: Run the prism test suite
+- [[file:../../tickets/T-0040-write-the-traversal-spec.org][T-0040]] — spec: Write the traversal spec
 # END TICKET LINKS
 
 * Related

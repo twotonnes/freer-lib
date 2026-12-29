@@ -21,6 +21,10 @@ pipeline. The historical designs stay in
 - [[file:features/prism.org][Prisms]]: core prisms beside the lenses and isos:
   the prism struct, the no-match sentinel, viewing, building and modifying
   through a prism, and composition with prisms and with isos (draft).
+- [[file:features/traversals.org][Traversals]]: first-order traversals beside
+  the lenses, isos and prisms, the composition operations per optic pair, and
+  =compose-optics=, a generic form that composes any two optics through the
+  multimethod package.
 
 * Conventions
 ** Status

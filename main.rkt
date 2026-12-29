@@ -8,7 +8,9 @@
   (all-from-out "src/json/main.rkt")
   (all-from-out "src/lens/main.rkt")
   (all-from-out "src/iso/main.rkt")
-  (all-from-out "src/prism/main.rkt"))
+  (all-from-out "src/prism/main.rkt")
+  (all-from-out "src/traversal/main.rkt")
+  (all-from-out "src/compose/main.rkt"))
 
 (require
   "src/freer-monad.rkt"
@@ -18,4 +20,6 @@
   "src/json/main.rkt"
   "src/lens/main.rkt"
   "src/iso/main.rkt"
-  "src/prism/main.rkt")
+  "src/prism/main.rkt"
+  "src/traversal/main.rkt"
+  "src/compose/main.rkt")

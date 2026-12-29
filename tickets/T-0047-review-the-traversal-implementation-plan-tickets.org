@@ -1,0 +1,35 @@
+#+TITLE: T-0047 Review the traversal implementation plan tickets
+:PROPERTIES:
+:ID: T-0047
+:STATUS: done
+:TYPE: review
+:DATE: 2026-12-29
+:END:
+:FEATURE: traversals
+
+* Outcome
+The accepted traversal implementation plan and its ticket set are reviewed per the ticketing skill: every ticket is still needed, needs no change or is changed, needs no split, and no tickets are missing. Findings are recorded in the ticket Result.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/traversals.org][implementation plan: Traversals implementation plan]]
+- depends-on: [[file:T-0041-write-the-traversal-implementation-plan.org][T-0041]] — implementation plan: Write the traversal implementation plan
+- required-by: [[file:T-0048-review-the-traversal-implementation-plan-against-the-code-laws.org][T-0048]] — review code: Review the traversal implementation plan against the code laws
+# END TICKET LINKS
+
+* Result
+
+Reviewed the accepted implementation plan implementation-plan/features/traversals.org (STATUS accepted) and its ticket set: T-0041 through T-0048 from `ticket for-doc`, plus their dependents (all inside the set; T-0040 is a dependency of T-0041, not a dependent, so out of scope). Per-ticket answers, in the order still-needed / needs-changing / needs-splitting / more-tickets:
+
+- T-0041 (implementation-plan, done): yes / no / no / no. Historical record of the accepted plan; its Result matches the plan as accepted.
+- T-0042 (test-plan, done): yes / no / no / no. test-plan/features/traversals.org maps AC-1 to AC-14 to 30 cases plus 3 manual checks, with case placement per module matching the plan's module direction. Observation for the orchestrator: the test plan's STATUS is still draft (the prism test plan was user-accepted); T-0042's Result records that test plans need no acceptance and T-0043 completed against it, so no action taken here.
+- T-0043 (tests, done): yes / yes / no / no. Changed by this review while it was in-progress: the outcome now names the three modules the test plan places cases in (was the vague plural "the source files"), drops "and pass" (tests are written before the code and T-0044 depends on T-0043, so they cannot pass yet; they run red until T-0044 fills the skeletons, per the T-0033 precedent), states the executor does not run the tests, and drops "accepted" before "test plan" (the test plan is draft). Added input test-plan/features/traversals.org, which the outcome reads. It then completed concurrently with this review; its Result matches the revised outcome (all 30 cases written, skeletons pin the API, compile check only, no test run). No split: moving the skeletons into the code ticket would cycle against the tests-first ordering (same reasoning as T-0037 for T-0033).
+- T-0044 (code, todo): yes / yes / no / no. Changed: added the four deliverable links the plan names for the manual work (scribblings/traversal/overview.scrbl, scribblings/traversal/core.scrbl, scribblings/manual.scrbl, scribblings/iso/core.scrbl); the outcome said only "the manual sections", so `done` would have verified none of them (same point T-0037 raised for T-0034). The outcome now enumerates the manual work explicitly and says the T-0043 skeletons are filled rather than the modules added from scratch. Added input design/features/traversals.org, which the outcome names as authority ("per the accepted spec and implementation plan"); only the plan was linked. Depends-on T-0041, T-0042, T-0043, T-0048 confirmed correct. No split: one cohesive feature, mirroring the T-0034 precedent (code plus manual section in one ticket).
+- T-0045 (review-code, todo): yes / yes / no / no. Changed: added input design/features/traversals.org; the outcome reviews "against the code laws and the accepted spec and plan" but only the plan was linked (T-0035 had both).
+- T-0046 (test-run, todo): yes / yes / no / no. Changed: added input test-plan/features/traversals.org, and the outcome now includes running and reporting the feature's three manual checks from the test plan (root re-export inspection, manual-section inspection, untouched-behavior diff); the old outcome omitted them (same point T-0037 raised for T-0036). Depends-on T-0042, T-0045 correct.
+- T-0047 (this review): yes / no / no / no.
+- T-0048 (review-code of the plan, todo): yes / no / no / no. Depends-on T-0047 correctly encodes the skill's sequencing (the plan's review-code pass after its ticket review), which the prism set did not encode (T-0037's observation); T-0044 is gated on T-0048, so the plan law review finishes before implementation starts.
+
+No tickets added: every file and work item the plan names maps to an existing ticket (the two new modules, the iso/lens/root main.rkt/info.rkt changes and the four scribbling files to T-0044; the tests to T-0043; the reviews and test run to T-0045, T-0046, T-0048). No ticket canceled, deleted, moved, or set to done or accepted by this review; T-0047 was set in-progress while worked. Queue unchanged apart from that (T-0043 left the in-progress slot when it completed concurrently). `ticket sync` run (0 generated files changed); `ticket check` passes (OK: 48 tickets).
+
+* Notes

@@ -1,0 +1,38 @@
+#+TITLE: T-0049 Exclude research/ from raco setup compilation
+:PROPERTIES:
+:ID: T-0049
+:STATUS: done
+:TYPE: chore
+:DATE: 2026-12-29
+:END:
+:FEATURE: traversals
+
+* Outcome
+info.rkt declares compile-omit-paths for research/ so raco setup no longer compiles the research benchmark scripts (one of which has a broken pre-src/ module path). make test and make docs still pass, and nothing in src/ or benchmark/ requires the research modules.
+
+* Links
+# BEGIN TICKET LINKS
+- deliverable: [[file:../info.rkt][info.rkt]]
+# END TICKET LINKS
+
+* Result
+
+Done on 2026-12-27 at the user's request. info.rkt now declares
+(define compile-omit-paths '("research")), so raco setup no longer compiles
+anything under research/ — the seven standalone benchmark scripts in
+research/data/record-type-performance/, one of which (record-bench.rkt:25)
+had a broken absolute pre-src/ module path. Verified: raco setup freer-lib no
+longer reports any research/ error; make test still passes (335 tests); make
+docs still builds clean. Nothing in src/, benchmark/ or the scribblings
+requires the research modules (checked by grep); the benchmark/ references to
+research/data/ are output data paths and doc mentions, which compilation
+omission does not affect. The omission covers compilation only — the research
+.org documents and the benchmark output data under research/data/ are
+untouched. Out-of-scope finding reported to the user, not fixed: raco setup
+still fails on benchmark/handlers.rkt, which has eight stale relative
+requires from the same pre-existing src/ move ("../effects/*.rkt" x6 at lines
+9-14, "../freer-monad.rkt" and "../try-catch.rkt" at lines 90-91; they should
+point at ../src/...). That breakage predates this change and also breaks make
+benchmark; the user decides whether to fix those paths. Executed directly in
+the session.
+* Notes

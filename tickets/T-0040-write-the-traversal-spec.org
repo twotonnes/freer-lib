@@ -1,0 +1,42 @@
+#+TITLE: T-0040 Write the traversal spec
+:PROPERTIES:
+:ID: T-0040
+:STATUS: done
+:TYPE: spec
+:DATE: 2026-12-27
+:END:
+:FEATURE: traversals
+
+* Outcome
+design/features/traversals.org exists with STATUS accepted. It specs first-order traversals beside the existing lenses, isos and prisms, per scenario B of research/traversals.org: a traversal constructor from a foci function and a rebuild function, viewing all foci as a list, rebuilding with a list of new values, modifying and setting through a traversal, the traversal laws, and composition per optic pair. Revision 2, per the user's decisions on 2026-12-27: a generic compose-optics form composes any two optics by dispatching on both types through the multimethod package, covering all sixteen ordered pairs of lens, iso, prism and traversal; the iso struct becomes #:transparent so the dispatch can see it (verified: multimethod's run-time struct-info returns #f for opaque structs); lens-iso, iso-lens and iso-iso compositions are added. The user resolved the research open questions on 2026-12-27: the lens-prism result is a traversal, and foci are stored as a list with a rebuild function. Effectful traversals and van Laarhoven re-encoding stay out of scope. STATUS draft until the user accepts.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/prism.org][spec: Prisms]]
+- input: [[file:../research/traversals.org][research: Traversals and lens-prism composition]]
+- input: [[file:../src/iso/main.rkt][src/iso/main.rkt]]
+- input: [[file:../src/lens/lens.rkt][src/lens/lens.rkt]]
+- input: [[file:../src/prism/main.rkt][src/prism/main.rkt]]
+- deliverable: [[file:../design/features/traversals.org][spec: Traversals]]
+- depends-on: [[file:T-0026-research-traversals-and-lens-prism-composition.org][T-0026]] — research: Research traversals and lens-prism composition
+- required-by: [[file:T-0041-write-the-traversal-implementation-plan.org][T-0041]] — implementation plan: Write the traversal implementation plan
+# END TICKET LINKS
+
+* Result
+
+ACCEPTED by the user on 2026-12-27 (revision 2); design/features/traversals.org
+STATUS set to accepted and this ticket set done. Revision 1 was handed over on
+2026-12-27 with STATUS draft. Changes in revision 2, per the user's decisions:
+(1) a generic compose-optics form composes any two optics by dispatching on
+both types through the multimethod package, covering all sixteen ordered pairs
+of lens, iso, prism and traversal; (2) the iso struct becomes #:transparent so
+the dispatch can see it; (3) lens-iso, iso-lens and iso-iso compositions added.
+Feasibility was verified before the revision by installing the multimethod
+package and running it against this repository's structs from scratch files
+outside the repo: dispatch works on transparent structs from other modules when
+the generic and its instances share a module, fails on opaque structs (struct-info
+returns #f), and raises on unsupported arguments. Scratch files deleted. The
+user also approved a one-line fix to the ticketing script (tickets.rkt cmd-new
+had swapped define-values bindings). Executed directly in the session, following
+the spec-writing skill.
+* Notes

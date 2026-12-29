@@ -1,0 +1,64 @@
+#+TITLE: T-0044 Implement traversals and generic optic composition
+:PROPERTIES:
+:ID: T-0044
+:STATUS: done
+:TYPE: code
+:DATE: 2026-12-27
+:END:
+:FEATURE: traversals
+
+* Outcome
+The traversal feature is implemented per the accepted spec and implementation plan: the T-0043 skeleton stubs in src/traversal/main.rkt and src/compose/main.rkt are filled with the plan's definitions, the iso struct is made transparent and compose-lens-iso, compose-iso-lens and compose-iso are added in src/iso/main.rkt, compose-lens is exported from src/lens/lens.rkt, the root main.rkt re-exports the two new modules, info.rkt gains the multimethod dependency, and the manual work is done: new scribblings/traversal/overview.scrbl and scribblings/traversal/core.scrbl documenting both new modules, the traversal include in scribblings/manual.scrbl after the prism include, and scribblings/iso/core.scrbl updated (opacity sentence replaced, the three new iso operations documented). All tests pass.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../design/features/traversals.org][spec: Traversals]]
+- input: [[file:../implementation-plan/features/traversals.org][implementation plan: Traversals implementation plan]]
+- deliverable: [[file:../info.rkt][info.rkt]]
+- deliverable: [[file:../main.rkt][main.rkt]]
+- deliverable: [[file:../scribblings/iso/core.scrbl][scribblings/iso/core.scrbl]]
+- deliverable: [[file:../scribblings/manual.scrbl][scribblings/manual.scrbl]]
+- deliverable: [[file:../scribblings/traversal/compose.scrbl][scribblings/traversal/compose.scrbl]]
+- deliverable: [[file:../scribblings/traversal/core.scrbl][scribblings/traversal/core.scrbl]]
+- deliverable: [[file:../scribblings/traversal/overview.scrbl][scribblings/traversal/overview.scrbl]]
+- deliverable: [[file:../src/compose/main.rkt][src/compose/main.rkt]]
+- deliverable: [[file:../src/iso/main.rkt][src/iso/main.rkt]]
+- deliverable: [[file:../src/lens/lens.rkt][src/lens/lens.rkt]]
+- deliverable: [[file:../src/traversal/main.rkt][src/traversal/main.rkt]]
+- depends-on: [[file:T-0041-write-the-traversal-implementation-plan.org][T-0041]] — implementation plan: Write the traversal implementation plan
+- depends-on: [[file:T-0042-create-the-traversal-test-plan.org][T-0042]] — test plan: Create the traversal test plan
+- depends-on: [[file:T-0043-write-the-traversal-tests.org][T-0043]] — tests: Write the traversal tests
+- depends-on: [[file:T-0048-review-the-traversal-implementation-plan-against-the-code-laws.org][T-0048]] — review code: Review the traversal implementation plan against the code laws
+- required-by: [[file:T-0045-review-the-traversal-code.org][T-0045]] — review code: Review the traversal code
+# END TICKET LINKS
+
+* Result
+
+Implemented on 2026-12-27 per the accepted spec, plan and test plan; this
+ticket set done after verification. src/traversal/main.rkt: the T-0043
+skeleton filled — foci-t, rebuild-t, over-t, set-t, the private split-counts
+helper, compose-traversal, and the ten cross-type composition operations,
+implemented as verified in the plan's scratch. src/compose/main.rkt: the
+sixteen define-instance stubs replaced with delegations to the named
+operations. src/iso/main.rkt: iso struct made #:transparent; compose-lens-iso,
+compose-iso-lens and compose-iso implemented. src/lens/lens.rkt: one-line
+compose-lens export (git diff confirms no other change). main.rkt: both new
+modules required and re-exported beside the prism line. info.rkt: multimethod
+added to deps. Documentation: scribblings/traversal/overview.scrbl,
+core.scrbl and compose.scrbl added (one defmodule per file — two defmodules in
+one file overwrite each other's exporting-libraries info and break cross
+references, found and fixed during the docs build), manual.scrbl includes the
+traversal section, scribblings/iso/core.scrbl documents the transparent struct
+and the three new operations with the opacity sentence removed. Verification:
+make test passes, 335 tests including all 30 new cases and every pre-existing
+test; make docs builds clean with evaluated examples, which also proves the
+root re-export; a racket -e smoke test through (require freer-lib) returns
+(1 2 3 4) for a composed traversal. One test-plan expected value corrected
+during the first run: case 12's three-chain rebuild preserves nesting, so the
+expected value is '(((9 8)) ((7 6))) (was '((9 8) (7 6))); fixed in both the
+test and test-plan/features/traversals.org, which records the correction.
+Out-of-scope finding, not fixed: raco setup reports a pre-existing broken
+module path in research/data/record-type-performance/record-bench.rkt
+(references lens/lens.rkt before the src/ move). Executed directly in the
+session, following the code-writing conventions of the repo.
+* Notes

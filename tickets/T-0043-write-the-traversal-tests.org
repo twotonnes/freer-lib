@@ -1,0 +1,43 @@
+#+TITLE: T-0043 Write the traversal tests
+:PROPERTIES:
+:ID: T-0043
+:STATUS: done
+:TYPE: tests
+:DATE: 2026-12-27
+:END:
+:FEATURE: traversals
+
+* Outcome
+The traversal test cases from the test plan (test-plan/features/traversals.org) exist as module+ test blocks next to the procedures they test: cases 1-24 in src/traversal/main.rkt, cases 25-28 in src/iso/main.rkt, cases 29-30 in src/compose/main.rkt. Written before the code: the new modules carry skeleton stubs that pin the API, so the modules compile and the new tests run red until T-0044 fills them. The executor does not run the tests.
+
+* Links
+# BEGIN TICKET LINKS
+- input: [[file:../implementation-plan/features/traversals.org][implementation plan: Traversals implementation plan]]
+- input: [[file:../test-plan/features/traversals.org][test plan: Traversals: test plan]]
+- depends-on: [[file:T-0042-create-the-traversal-test-plan.org][T-0042]] — test plan: Create the traversal test plan
+- required-by: [[file:T-0044-implement-traversals-and-generic-optic-composition.org][T-0044]] — implementation: Implement traversals and generic optic composition
+# END TICKET LINKS
+
+* Result
+
+Tests and skeletons written on 2026-12-27. All 30 automated cases of the
+accepted test plan are written as test-case blocks carrying the plan's case
+wording: cases 1-24 in the module+ test block of src/traversal/main.rkt (new
+file), cases 25-28 appended to the existing module+ test block of
+src/iso/main.rkt, cases 29-30 in the module+ test block of
+src/compose/main.rkt (new file). Fixtures are defined once per test module,
+mirroring the test plan. API pinned by the skeletons: src/traversal/main.rkt
+provides (struct-out traversal) (real, the tests construct traversals),
+foci-t, rebuild-t, over-t, set-t, compose-traversal, traversal-compose (real
+macro, pinned verbatim by the plan), and the ten cross-type composition
+operations as stubs raising (error "not implemented"); src/compose/main.rkt
+provides compose-optics as a real define-generic with sixteen define-instance
+stubs; src/iso/main.rkt gains compose-lens-iso, compose-iso-lens and
+compose-iso as stubs (all-defined-out provides them). src/lens/lens.rkt is
+untouched; the compose-lens export is T-0044 work. No test was run, per the
+test-writing skill; a compile check passed: raco make on the three files
+compiles the test submodules too (verified with a deliberate-error probe in
+/tmp, since deleted), so the suite compiles and runs red until T-0044 fills
+the stubs. Executed directly in the session, following the test-writing
+skill.
+* Notes

@@ -201,6 +201,7 @@ proposals.
 - [[file:../tickets/T-0026-research-traversals-and-lens-prism-composition.org][T-0026]] — research: Research traversals and lens-prism composition
 - [[file:../tickets/T-0029-write-the-prism-spec.org][T-0029]] — spec: Write the prism spec
 - [[file:../tickets/T-0039-fix-the-lens-compose-argument-order-documentation.org][T-0039]] — fix: Fix the lens-compose argument-order documentation
+- [[file:../tickets/T-0040-write-the-traversal-spec.org][T-0040]] — spec: Write the traversal spec
 # END TICKET LINKS
 
 * Related

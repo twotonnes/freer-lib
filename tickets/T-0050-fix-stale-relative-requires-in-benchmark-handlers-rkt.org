@@ -1,0 +1,35 @@
+#+TITLE: T-0050 Fix stale relative requires in benchmark/handlers.rkt
+:PROPERTIES:
+:ID: T-0050
+:STATUS: done
+:TYPE: chore
+:DATE: 2026-12-29
+:END:
+:FEATURE: traversals
+
+* Outcome
+benchmark/handlers.rkt requires the moved modules at their src/ paths (eight lines), so raco setup freer-lib completes without errors and the benchmark tooling compiles again. make test still passes.
+
+* Links
+# BEGIN TICKET LINKS
+- deliverable: [[file:../benchmark/handlers.rkt][benchmark/handlers.rkt]]
+# END TICKET LINKS
+
+* Result
+
+Done on 2026-12-27 at the user's request. benchmark/handlers.rkt now requires
+the moved modules at their src/ paths: "../src/effects/*.rkt" for the six
+effect modules (lines 9-14, were "../effects/*.rkt") and "../src/freer-monad.rkt"
+plus "../src/try-catch.rkt" in the module+ test block (lines 90-91, were
+"../freer-monad.rkt" and "../try-catch.rkt"). A repo-wide grep confirmed these
+eight lines were the only stale requires of moved files; benchmark/micro.rkt
+and benchmark/workloads.rkt require "../main.rkt", which is correct because
+the root main.rkt never moved. Verified: raco make on benchmark/handlers.rkt
+and benchmark/run.rkt compiles clean; raco test benchmark/handlers.rkt passes
+all 18 handler tests (the effect and freer-monad APIs match after the move);
+raco setup freer-lib now completes with no errors at all (previously failed on
+these paths and, before T-0049, on research/); make test still passes (335
+tests). The benchmark study itself was not run (long-running); the tooling
+compiles, which is what the path fix affects. Executed directly in the
+session.
+* Notes

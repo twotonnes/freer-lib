@@ -6,6 +6,7 @@
  set-l
  set-l*
  over-l
+ compose-lens
  lens-compose)
 
 (require
