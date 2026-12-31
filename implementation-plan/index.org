@@ -25,6 +25,9 @@ pipeline. The historical designs stay in
   the lenses, isos and prisms, the composition operations per optic pair, and
   =compose-optics=, a generic form that composes any two optics through the
   multimethod package.
+- [[file:features/list-vector-lenses.org][List and vector lenses]]: two
+  ready-made lenses beside =hash-lens=, one for the item at a position in a
+  list and one for a vector.
 
 * Conventions
 ** Status

@@ -1,0 +1,81 @@
+:PROPERTIES:
+:STATUS: implemented
+:DATE: 2026-12-31
+:SPEC: ../../design/features/list-vector-lenses.org
+:IMPLEMENTATION_PLAN: ../../implementation-plan/features/list-vector-lenses.org
+:END:
+#+TITLE: List and vector lenses: test plan
+
+Tests for the =list-lens= and =vector-lens= constructors of
+=src/lens/common-lenses.rkt=. The plan has 13 cases, all in the
+=(module+ test)= block of =src/lens/common-lenses.rkt=, next to the
+procedures they test, plus 3 manual checks. Specification:
+[[file:../../design/features/list-vector-lenses.org][list and vector lenses
+spec]], implementation plan:
+[[file:../../implementation-plan/features/list-vector-lenses.org][list and
+vector lenses implementation plan]].
+
+* Fixture
+
+No shared fixture. Each case builds its own list or vector literal, the way
+the =hash-lens= cases do (common-lenses.rkt:25). The cases pin the procedure
+names by using them: a wrong name does not compile in the test module.
+
+* Cases
+** list-lens (src/lens/common-lenses.rkt)
+1. list-lens: should view the item at the position when viewing a list. Given =lst= is =(list 1 2 3)=. When =(view-l (list-lens 0) lst)= and =(view-l (list-lens 1) lst)=. Then the results are =1= and =2=.
+2. list-lens: should return a new list with the item replaced and every other item unchanged, and leave the original list unchanged, when setting. Given =lst= is =(list 1 2 3)=. When =(set-l (list-lens 1) 9 lst)=. Then the result is =equal?= to =(list 1 9 3)= and =lst= is still =(list 1 2 3)=.
+3. list-lens: should modify the item at the position when updating through =over-l=. Given =lst= is =(list 1 2 3)=. When =(over-l (list-lens 0) add1 lst)=. Then the result is =equal?= to =(list 2 2 3)=.
+
+** vector-lens (src/lens/common-lenses.rkt)
+4. vector-lens: should view the item at the position when viewing a vector. Given =v= is =(vector 1 2 3)=. When =(view-l (vector-lens 0) v)= and =(view-l (vector-lens 1) v)=. Then the results are =1= and =2=.
+5. vector-lens: should return a new vector with the item replaced and every other item unchanged, and leave the original vector unchanged, when setting. Given =v= is =(vector 1 2 3)=. When =(set-l (vector-lens 1) 9 v)=. Then the result is =equal?= to =(vector 1 9 3)= and =v= is still =(vector 1 2 3)=.
+6. vector-lens: should modify the item at the position and leave the original vector unchanged when updating through =over-l=. Given =v= is =(vector 1 2 3)=. When =(over-l (vector-lens 0) add1 v)=. Then the result is =equal?= to =(vector 2 2 3)= and =v= is still =(vector 1 2 3)=.
+
+** Composition (src/lens/common-lenses.rkt)
+7. list-lens: should compose with other lenses through =compose-lens= and =lens-compose= when focused into a nested list. Given =nested= is the list =((1 2) (3 4))=. When viewing through =(compose-lens (list-lens 0) (list-lens 1))= and through =(lens-compose (list-lens 1) (list-lens 0))=, and setting =9= through the first composition. Then both views return =3=, the set result is =equal?= to the list =((1 2) (9 4))=, and =nested= is unchanged.
+8. vector-lens: should compose with other lenses through =compose-lens= and =lens-compose= when focused into a list of vectors. Given =nested= is =(list (vector 1 2) (vector 3 4))=. When viewing through =(compose-lens (vector-lens 1) (list-lens 0))= and through =(lens-compose (list-lens 1) (vector-lens 0))=, and setting =9= through the first composition. Then the views return =2= and =3=, the set result is =equal?= to =(list (vector 1 9) (vector 3 4))=, and =nested= is unchanged.
+
+** Lens laws (src/lens/common-lenses.rkt)
+9. list-lens and vector-lens: should return the set value when viewed after setting (get-set law). Given =lst= is =(list 1 2 3)= and =v= is =(vector 1 2 3)=, with position =1= for both lenses. When each structure is set to =9= at position =1= and then viewed through the same lens. Then both views return =9=.
+10. list-lens and vector-lens: should return the original structure when the viewed value is set back (set-get law). Given the same structures and position. When =(set-l l (view-l l s) s)= runs for each lens =l= and structure =s=. Then each result is =equal?= to =s=.
+11. list-lens and vector-lens: should keep only the later value when set twice (set-set law). Given the same structures and position. When =(set-l l 2 (set-l l 1 s))= runs for each lens =l= and structure =s=. Then each result is =equal?= to =(set-l l 2 s)=.
+
+** Out-of-range positions (src/lens/common-lenses.rkt)
+12. list-lens: should raise an exception when the position is outside the list, when viewing and when setting. Given =lst= is =(list 1 2 3)=. When =(view-l (list-lens 5) lst)= and =(set-l (list-lens 5) 9 lst)=. Then both raise (requirement 5).
+13. vector-lens: should raise an exception when the position is outside the vector, when viewing and when setting. Given =v= is =(vector 1 2 3)=. When =(view-l (vector-lens 5) v)= and =(set-l (vector-lens 5) 9 v)=. Then both raise (requirement 5).
+
+* Coverage
+| Spec item | Cases / check |
+|-----------+---------------|
+| AC-1: =list-lens= views and sets, new list, original unchanged | 1, 2 |
+| AC-2: =vector-lens= views and sets, new vector, original unchanged | 4, 5 |
+| AC-3: both lenses with =view-l=, =set-l=, =over-l=, =compose-lens=, =lens-compose= | 1-8 |
+| AC-4: the three lens laws for both lenses | 9, 10, 11 |
+| AC-5: out-of-range raises, no checks of their own | 12, 13 |
+| AC-6: available beside the other common lenses, described in the manual | manual checks 1 and 2 |
+| AC-7: existing lens and common lens behavior unchanged | manual check 3, and =make test= runs their unchanged tests |
+
+* Manual Checks
+- AC-6, availability: the constructors leave through the package root beside the other common lenses. A test module inside =src/lens/common-lenses.rkt= cannot require the root =main.rkt= without cycling, so this check runs outside the test suite. Steps: from the repo root run =racket -e '(require freer-lib) (displayln (view-l (list-lens 0) (list 1 2)))'= and confirm it prints =1=. Inspect =src/lens/common-lenses.rkt= and confirm =(provide (all-defined-out))= still covers the new constructors, and that =src/lens/main.rkt= and the root =main.rkt= are unchanged.
+- AC-6, documentation: the manual describes both constructors. Steps: open =scribblings/lens/common.scrbl= and confirm one =@defproc= entry per constructor beside the =hash-lens= entry. Run =make docs= and confirm the examples in both entries evaluate without error.
+- AC-7, untouched behavior: the existing lens and common lens behavior keeps working. Steps: run =make test= and confirm the existing tests pass. Inspect =git diff= and confirm the existing =hash-lens= and =struct-lens= cases and the =src/lens/lens.rkt= tests are unchanged.
+
+* Assumptions
+- =check-equal?= compares vectors by contents, so a fresh copied vector equals the expected literal. Checked in a scratch run before this plan was written.
+- The out-of-range cases use =check-exn= with =exn:fail?=. The underlying reference operations raise contract exceptions, which are =exn:fail?= subtypes. Checked in the same scratch run.
+- The laws run on the fixture values, not generated over all values.
+- Case 8 reads =lens-compose= left to right: the first argument applies to the structure first, as the =lens-compose= test pins (lens.rkt:105).
+
+* Gaps
+- No automated case covers availability through the package root or the manual text; both are manual checks (AC-6). A test module inside =src/lens/common-lenses.rkt= cannot require the root =main.rkt= without cycling.
+- The laws are not generated over many values; they run on the fixture values listed in the cases.
+- No case for negative or non-integer positions. The spec covers positions outside the structure, and the same underlying exception path serves these.
+- Performance is not tested. The spec has no performance criterion.
+
+* Open questions
+None.
+
+* Related
+- [[file:../../design/features/list-vector-lenses.org][Spec: List and vector lenses]] (accepted 2026-12-31).
+- [[file:../../implementation-plan/features/list-vector-lenses.org][Implementation plan: List and vector lenses]] (accepted 2026-12-31).

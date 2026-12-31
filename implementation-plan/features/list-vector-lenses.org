@@ -1,0 +1,146 @@
+:PROPERTIES:
+:STATUS: implemented
+:DATE: 2026-12-31
+:SPEC: ../../design/features/list-vector-lenses.org
+:END:
+#+TITLE: List and vector lenses implementation plan
+
+* Summary
+
+No new modules. Both constructors extend =src/lens/common-lenses.rkt= beside
+=hash-lens= (common-lenses.rkt:11), whose pattern they follow: a function
+that takes what it selects and returns a =lens= built from the existing
+=lens= constructor (lens/lens.rkt:15). =list-lens= takes its get side from
+=list-ref= and its set side from =list-set= (racket/list). =vector-lens=
+takes its get side from =vector-ref=; its set side copies the vector and
+writes the new value into the copy, because Racket vectors are mutable and
+the spec requires the original to stay unchanged (requirement 2). The
+existing provide chain exports both constructors without changes, and the
+manual gains two entries in =scribblings/lens/common.scrbl= beside
+=hash-lens=.
+
+* Architectural direction
+** New modules
+- None. The common lens collection already lives in
+  =src/lens/common-lenses.rkt=, and the spec adds two lenses to that
+  collection (requirements 1, 2, 6).
+
+** Extended modules
+- =src/lens/common-lenses.rkt=: add =list-lens= and =vector-lens= beside
+  =hash-lens= (common-lenses.rkt:11-14), each with a type comment above it
+  the way =hash-lens= has one (common-lenses.rkt:10, decision 0001). Add
+  =racket/list= to the require for =list-set= and =racket/vector= for
+  =vector-copy=; =list-ref=, =vector-ref= and =vector-set!= come from
+  =racket/base=. Tests go in the
+  existing =module+ test= block (common-lenses.rkt:25), in the style of the
+  =hash-lens= cases; the cases come from the test plan.
+- =scribblings/lens/common.scrbl=: add one =@defproc= entry per constructor
+  beside the =hash-lens= entry (common.scrbl:18), with examples that run
+  under the file's existing eval (common.scrbl:8-9). No change to
+  =scribblings/manual.scrbl= or =scribblings/lens/overview.scrbl=: the
+  latter already includes =common.scrbl= (overview.scrbl:11). The file uses
+  CRLF line endings; keep them.
+
+** Reused, generalized and moved code
+- Reused unchanged: the =lens= constructor (lens/lens.rkt:15). Both new
+  constructors return a =lens= of a get function and a set function, so
+  every existing lens operation applies to them with no changes
+  (requirement 3).
+- The shape is reused from =hash-lens= (common-lenses.rkt:11-14): a named
+  function, a type comment, a =lens= of two lambdas, and an argument named
+  for what it selects (=key= there, =pos= here).
+- =list-set= comes from =racket/list=, which =src/lens/lens.rkt= already
+  requires (lens.rkt:13); =common-lenses.rkt= adds the same require.
+  =vector-copy= comes from =racket/vector=, which the lens modules do not
+  require yet; =common-lenses.rkt= adds it. Both requires were checked
+  against a scratch run: the copy-then-=vector-set!= set side returns a new
+  vector, leaves the original unchanged (mutable and immutable inputs), and
+  raises on an out-of-range position.
+- The test style is reused from the existing =module+ test= block in
+  =common-lenses.rkt= (common-lenses.rkt:25): rackunit =test-case= forms
+  with Given/When/Then comments.
+- Nothing is generalized, moved, or deleted.
+
+** Removed or consolidated code
+- Nothing. The feature only adds, so it ships in a minor release (decision
+  0002).
+
+** Structures and data
+- No new structures. Both constructors return the existing =lens= struct
+  (lens/lens.rkt:15).
+- Defaults the spec leaves open, fixed here:
+  - Argument name: =pos=, an exact nonnegative integer counted from zero
+    (requirements 1, 2). Type comments:
+    =;; Type: (-> Natural Lens)= for both constructors, matching the
+    =hash-lens= comment (common-lenses.rkt:10).
+  - Module placement: =src/lens/common-lenses.rkt=, the common lens
+    collection the spec names (requirement 6).
+  - No export changes: =common-lenses.rkt= provides =(all-defined-out)=
+    (common-lenses.rkt:3), and =src/lens/main.rkt= and the root =main.rkt=
+    re-export it with =all-from-out=, so both constructors leave through
+    the existing entry points (requirement 6).
+
+* Pseudo-examples
+#+begin_src racket
+;; src/lens/common-lenses.rkt, beside hash-lens (common-lenses.rkt:11-14):
+
+;; Type: (-> Natural Lens)
+(define (list-lens pos)
+  (lens
+   (lambda (lst) (list-ref lst pos))
+   (lambda (new-v lst) (list-set lst pos new-v))))
+
+;; Type: (-> Natural Lens)
+(define (vector-lens pos)
+  (lens
+   (lambda (v) (vector-ref v pos))
+   (lambda (new-v v)
+     (define copy (vector-copy v))
+     (vector-set! copy pos new-v)
+     copy)))
+;; The copy is fresh and local, so the set side never mutates the caller's
+;; vector (requirement 2) and stays pure in the sense of decision 0003.
+
+;; Usage, through the existing operations (requirement 3):
+(define lst (list 1 2 3))
+(view-l (list-lens 1) lst)                  ; 2
+(set-l (list-lens 1) 9 lst)                 ; (1 9 3); lst unchanged
+(over-l (vector-lens 0) add1 (vector 1 2))  ; #(2 2)
+
+;; Composition with other lenses (requirement 3):
+(define nested (list (list 1 2) (list 3 4)))
+(view-l (compose-lens (list-lens 0) (list-lens 1)) nested)  ; 3
+
+;; An out-of-range position raises from the reference operation
+;; (requirement 5); the constructors add no checks of their own:
+(view-l (list-lens 5) lst)                  ; raises
+#+end_src
+
+* Requirement coverage
+| Requirement | Where it is realized |
+|-------------+----------------------|
+| 1. =list-lens= | =src/lens/common-lenses.rkt=: get from =list-ref=, set from =list-set=; returns a new list, original unchanged |
+| 2. =vector-lens= | same module: get from =vector-ref=, set from a fresh =vector-copy= with =vector-set!= on the copy; original vector unchanged |
+| 3. existing operations and composition | both return the existing =lens= struct (lens/lens.rkt:15), so =view-l= (lens.rkt:24), =set-l= (lens.rkt:34), =over-l= (lens.rkt:71), =compose-lens= (lens.rkt:81) and =lens-compose= (lens.rkt:101) apply unchanged |
+| 4. the three lens laws | properties of the get/set pair each constructor builds; =list-ref=/=list-set= and =vector-ref=/copy-plus-=vector-set!= satisfy them; the test plan checks them per constructor |
+| 5. no checks of their own; out-of-range raises | the lambdas call the reference operations directly, so their exceptions propagate (decision 0001, decision 0003 item 5) |
+| 6. beside the other common lenses, described in the manual | =src/lens/common-lenses.rkt= with the existing provide chain; =@defproc= entries in =scribblings/lens/common.scrbl= |
+| AC-1 to AC-7 | the same rows; the test plan maps each AC to its cases, and AC-7 holds because no existing code changes |
+
+* Open questions
+
+None. The user accepted the plan on 2026-12-31.
+
+* Related
+- Spec: [[file:../../design/features/list-vector-lenses.org][List and vector
+  lenses]] (accepted 2026-12-31).
+- [[file:../../design/decisions/0001-no-contracts.org][Decision 0001. No
+  runtime contracts]]: type comments above each constructor; tests check
+  behavior.
+- [[file:../../design/decisions/0002-versioning-strategy.org][Decision 0002.
+  Versioning strategy]]: additive, ships in a minor release.
+- [[file:../../design/decisions/0003-pure-and-effectful-code.org][Decision
+  0003. Pure and effectful code]]: everything here is pure; the vector set
+  side mutates only a fresh local copy.
+- Test plan: [[file:../../test-plan/features/list-vector-lenses.org][list and
+  vector lenses]] (written after this plan is accepted).

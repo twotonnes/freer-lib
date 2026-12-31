@@ -1,0 +1,118 @@
+:PROPERTIES:
+:STATUS: implemented
+:DATE: 2026-12-31
+:END:
+#+TITLE: List and vector lenses
+
+* Summary
+
+The common lens collection has a lens for hash tables (=hash-lens=) and macros
+for structs and records. This feature adds two ready-made lenses beside them:
+=list-lens= focuses on the item at a position in a list, and =vector-lens=
+focuses on the item at a position in a vector. Each takes a position and
+returns a lens, the way =hash-lens= takes a key.
+
+* Scope
+** In scope
+- A list lens constructor that takes a position and returns a lens on the item
+  at that position in a list.
+- A vector lens constructor that takes a position and returns a lens on the
+  item at that position in a vector.
+- Viewing, setting, and modifying through both lenses, and their composition
+  with other lenses.
+- The three lens laws for both lenses.
+- The behavior when the position lies outside the structure.
+- Both lenses available beside the other common lenses and described in the
+  manual.
+
+** Out of scope
+- Lenses for other structures. The hash, struct, and record lenses already
+  exist; another structure needs a spec change first.
+- A focus on a position that may not exist. A lens views totally; a partial
+  focus is a prism, and prisms have their own spec.
+- Traversals over every position of a list or vector. The traversal feature
+  covers those.
+- Changes to the existing common lenses.
+
+* Requirements
+
+1. =list-lens= takes a position and returns a lens. The position counts items
+   from the start of the list, starting at zero. Viewing through the lens
+   returns the item at that position. Setting through it returns a new list
+   with the item at that position replaced and every other item unchanged; the
+   original list is unchanged.
+2. =vector-lens= takes a position and returns a lens, counted the same way.
+   Viewing returns the item at that position. Setting returns a new vector
+   with the item at that position replaced and every other item unchanged.
+   Racket vectors are mutable, so the original vector must be unchanged after
+   a set.
+3. Both lenses work with the existing lens operations (=view-l=, =set-l=,
+   =over-l=) and compose with other lenses (=compose-lens=, =lens-compose=).
+4. Both lenses obey the three lens laws: viewing after setting returns the set
+   value; setting the viewed value returns the original structure; a later set
+   supersedes an earlier one.
+5. The lenses add no checks of their own
+   ([[file:../decisions/0001-no-contracts.org][decision 0001]]). Viewing or
+   setting at a position outside the structure raises an exception, which
+   signals misuse of the API
+   ([[file:../decisions/0003-pure-and-effectful-code.org][decision 0003]],
+   item 5). This matches =hash-lens=, which raises on a missing key.
+6. Both lenses are available beside the other common lenses, and the manual
+   describes them.
+
+* Architecture fit
+
+Two more ready-made lenses in the common lens collection, beside the hash
+lens. They sit in the same optic family as the lenses, isos, prisms, and
+traversals, and they add no behavior of their own: each wraps a reference
+operation for viewing and an update operation for setting. Everything in the
+feature is pure; nothing performs an effect
+([[file:../decisions/0003-pure-and-effectful-code.org][decision 0003]]). The
+feature adds no contracts
+([[file:../decisions/0001-no-contracts.org][decision 0001]]). It only adds to
+the library and breaks nothing, so it ships in a minor release
+([[file:../decisions/0002-versioning-strategy.org][decision 0002]]).
+
+* Acceptance criteria
+
+- [ ] AC-1: =list-lens= views the item at the given position and sets it,
+  returning a new list with every other item unchanged; the original list is
+  unchanged (requirement 1).
+- [ ] AC-2: =vector-lens= views the item at the given position and sets it,
+  returning a new vector with every other item unchanged; the original vector
+  is unchanged (requirement 2).
+- [ ] AC-3: Both lenses work with =view-l=, =set-l=, =over-l=, =compose-lens=,
+  and =lens-compose= (requirement 3).
+- [ ] AC-4: The three lens laws hold for both lenses (requirement 4).
+- [ ] AC-5: Viewing or setting at a position outside the structure raises an
+  exception; the lenses add no checks of their own (requirement 5).
+- [ ] AC-6: Both lenses are available beside the other common lenses, and the
+  manual describes them, by inspection (requirement 6).
+- [ ] AC-7: The existing lens and common lens behavior keeps working, and
+  their tests pass unchanged.
+
+* Open questions
+
+None. The user accepted the spec on 2026-12-31 with the exception reading of
+requirement 5: an out-of-range position raises an exception, following
+=hash-lens=. The tension with decision 0003 item 4 (a lookup that finds
+nothing is a failure) is resolved in favor of the =hash-lens= precedent for
+these position lenses; a focus that can find nothing would be a prism, not a
+lens.
+
+* Related
+
+- [[file:../decisions/0001-no-contracts.org][Decision 0001. No runtime
+  contracts]], [[file:../decisions/0002-versioning-strategy.org][Decision
+  0002. Versioning strategy]], [[file:../decisions/0003-pure-and-effectful-code.org][Decision
+  0003. Pure and effectful code]].
+- [[file:prism.org][Spec: prisms]], the neighboring optic feature.
+- [[file:record-lens.org][Spec: record lenses]], the model feature for specs
+  in this repository.
+- The existing common lenses (=hash-lens=, =struct-lens=) predate the design
+  process and have no spec of their own. This spec covers only the new list
+  and vector lenses.
+- [[file:../architecture.org][Architecture]].
+- Test plan: [[file:../../test-plan/features/list-vector-lenses.org][list and
+  vector lenses]] (template:
+  [[file:../../test-plan/templates/feature.org][test plan template]]).

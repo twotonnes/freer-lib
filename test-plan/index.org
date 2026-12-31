@@ -10,6 +10,7 @@ implement its cases, and the plan says which spec requirement each case verifies
   - [[file:features/record-lens.org][Record lenses]]
   - [[file:features/prism.org][Prisms]]
   - [[file:features/traversals.org][Traversals]]
+  - [[file:features/list-vector-lenses.org][List and vector lenses]]
 - [[file:templates/][Templates]]: the template for a new test plan.
 - [[file:../design/index.org][Design]] and [[file:../implementation-plan/index.org][implementation plan]]: the specs and plans the plans are based on.
 

@@ -30,6 +30,36 @@ built on top of @racketmodname[freer-lib/src/lens/lens].
   ]
 }
 
+@defproc[(list-lens [pos exact-nonnegative-integer?]) lens?]{
+  Returns a lens that focuses on the item at position @racket[pos] in a
+  list. Positions count from zero. The @emph{get} side uses
+  @racket[list-ref] and the @emph{set} side uses @racket[list-set],
+  producing a new list rather than mutating the original.
+
+  @examples[#:eval common-eval
+    (define xs (list 1 2 3))
+
+    (view-l (list-lens 1) xs)
+    (set-l  (list-lens 1) 9 xs)
+    (over-l (list-lens 0) add1 xs)
+  ]
+}
+
+@defproc[(vector-lens [pos exact-nonnegative-integer?]) lens?]{
+  Returns a lens that focuses on the item at position @racket[pos] in a
+  vector. Positions count from zero. The @emph{get} side uses
+  @racket[vector-ref]. The @emph{set} side copies the vector and writes the
+  new value into the copy, so the original vector is never mutated.
+
+  @examples[#:eval common-eval
+    (define v (vector 1 2 3))
+
+    (view-l (vector-lens 1) v)
+    (set-l  (vector-lens 1) 9 v)
+    (over-l (vector-lens 0) add1 v)
+  ]
+}
+
 @defform[(struct-lens id field-id)]{
   Constructs a lens that focuses on @racket[field-id] within an instance of the
   struct @racket[id]. The accessor @racket[id-field-id] is used for @emph{get},
