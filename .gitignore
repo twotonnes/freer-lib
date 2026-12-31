@@ -3,3 +3,5 @@ doc/**
 .opencode/
 .#*
 \#*#
+# CocoIndex Code (ccc)
+/.cocoindex_code/
