@@ -39,6 +39,10 @@ investigations done as a step of other work.
   how lenses, isos and prisms could work with the freer monad when reading or
   writing the focused data performs effects, the possible designs and their
   costs, and a recommendation (final).
+- [[file:effectful-optics-outside-world.org][Effectful optics in the outside world]]:
+  papers and libraries on effectful and monadic optics outside this repository,
+  how they map to the two situations of the freer-monad research, and a
+  recommendation (final).
 - [[file:traversals.org][Traversals and lens-prism composition]]: what a
   traversal is beside the existing lenses and isos, what composing a lens with
   a prism gives (zero or one focus, preview and modify but no review), the

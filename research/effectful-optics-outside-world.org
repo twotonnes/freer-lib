@@ -1,0 +1,208 @@
+#+TITLE: Effectful optics in the outside world
+
+:PROPERTIES:
+:DATE: 2027-01-01
+:STATUS: final
+:END:
+
+* Question
+
+The user asked what exists outside this repository on effectful optics: papers,
+libraries, and prior art. The answer informs [[file:effectful-optics.org][the research on optics
+with effects through the freer monad]] and any later spec for effectful optics. It
+changes no code.
+
+* Summary
+
+The outside world splits effectful optics in the same two ways as this repo's own
+research document:
+
+1. The effect sits in the function applied to the focus. The optic's own read and
+   write stay pure. Mainstream libraries do this. The van Laarhoven and profunctor
+   encodings make an optic polymorphic over the effect of the update function.
+   Haskell's =lens= has =traverseOf=, =mapMOf= and =zoom=. Monocle has =modifyF=.
+   monocle-ts has =modifyF= and =traverseOf=. zio-optics supports effectful optics
+   over ZIO effects.
+2. The optic's own read or write performs the effect. Research papers cover this
+   (monadic lenses). No mainstream library offers it as a feature. "Reflections on
+   Monadic Lenses" (2016) states the monadic laws MGetPut and MPutGet. "Effectful
+   Lenses: There and Back with Different Monads" (ICFP 2025) allows the read and
+   the write to use different monads and keeps round-trip properties under
+   composition. Putback-style bidirectional programming puts the monad in the
+   write. The vitrea library treats monadic lenses as mixed optics and notes that
+   no consensus exists on laws for mixed optics in general.
+
+No published work was found that combines optics with freer or extensible-effect
+systems. The freer monad paper itself does not discuss optics.
+
+Recommendation: keep the repo plan. Use pure optics with effects sequenced around
+them now, and effectful optic structs later. When the later spec is written, take
+its laws from the monadic-lens literature and decide whether read and write may use
+different effects. The freer monad supports different effects per operation through
+=compose-handlers=.
+
+* Findings
+
+** Papers
+
+I read these as abstracts and search summaries, not as full texts.
+
+- "Reflections on Monadic Lenses", Abou-Saleh, Cheney, Gibbons, McKinna, Stevens
+  (2016), arXiv:1601.02484. Reviews earlier monadic lens proposals. States MGetPut
+  and MPutGet, the monadic analogues of the GetPut and PutGet laws. Discusses how
+  effects change equivalence between lenses. Covers asymmetric and symmetric
+  lenses. http://arxiv.org/abs/1601.02484
+- "Effectful Lenses: There and Back with Different Monads", Xie, Schrijvers, Hu,
+  PACMPL, ICFP 2025, doi:10.1145/3747523. A framework where the forward and
+  backward transformations of a lens carry monadic effects (failure, state, I/O),
+  possibly different monads in each direction. Composition preserves round-trip
+  properties. Includes a combinator language and a case study. Handles
+  non-cancellable effects. https://dl.acm.org/doi/10.1145/3747523
+- "Profunctor Optics: Modular Data Accessors", Pickering, Gibbons, Wu (2017),
+  arXiv:1703.10857. Unifies lenses, prisms and traversals as profunctor optics. A
+  traversal works for any Applicative, so the encoding supports effectful updates
+  of the foci directly. https://arxiv.org/abs/1703.10857
+- "Profunctor Optics: a Categorical Update", Clarke, Elkins, Gibbons, Loregian,
+  Milewski, Pillmore, Román, Compositionality 6 (2024), arXiv:2001.07488. Gives
+  the categorical foundation and defines mixed optics, optics between two
+  different categories. Monadic lenses are a case of mixed optics.
+  https://arxiv.org/abs/2001.07488
+- "Monadic Combinators for Putback Style Bidirectional Programming", Pacheco and
+  others, PEPM 2014. Putback-style lenses whose write has type =Maybe s -> v -> m s=
+  for a monad =m=. Lifts the round-trip laws to monads.
+  https://www.dcc.fc.up.pt/~hpacheco/publications/pepm14.pdf
+- "Notions of Bidirectional Computation and Entangled State Monads" (tech report)
+  and "Entangled State Monads" (extended abstract, Cheney, McKinna). Entangled
+  state monads encode bidirectional transformations that combine state with other
+  effects. https://groups.inf.ed.ac.uk/bx/bx-effects-tr.pdf
+- "Applicative bidirectional programming with lenses", Matsuda, Wang and others.
+  The same effectful-bx idea at Applicative level. Found via Semantic Scholar. Not
+  read further.
+- "Freer Monads, More Extensible Effects", Kiselyov and others (2015). The freer
+  monad foundation that src/freer-monad.rkt implements. No optics content.
+  https://okmij.org/ftp/Haskell/extensible/more.pdf
+
+** Libraries
+
+I read these as documentation summaries from web search, not as source code.
+
+- Haskell =lens= (Kmett). Van Laarhoven encoding. =traverseOf= and =forOf= run an
+  Applicative action over each focus of a traversal. =mapMOf= does the same for a
+  Monad. =zoom= runs a monadic =StateT= action focused through a lens or traversal.
+  The optic's own get and set stay pure. The effect lives in the function applied
+  to the focus. Community explorations of monadic variants exist as a gist
+  ("Monadic variants of optics from Haskell lens library", Lev135) and two
+  r/haskell threads (2023 and "Extensible monadic lenses", 2018). They are not library
+  features. https://hackage.haskell.org/package/lens/docs/Control-Lens-Traversal.html
+- Monocle (Scala). =modifyF= on Lens, Prism and Traversal applies a function
+  =A => F[A]= with an =Applicative F= and returns =F[S]=. A prism applies the
+  effect only when the focus exists.
+  https://calvillado.github.io/Monocle/optics/traversal.html
+- monocle-ts (TypeScript). =modifyF= (Functor) and =traverseOf= (Applicative) work
+  over higher-kinded types. They work with IO, Task, Effect.
+  https://gcanti.github.io/monocle-ts/modules/Lens.ts.html
+- zio-optics (Scala). Lens, Prism, Optional and Traversal are aliases of one Optic
+  type. The README describes pure and effectful optics over ZIO effects and data
+  structures like Ref and TMap. The repository has moved to zio-archive.
+  https://github.com/zio/zio-optics
+- purescript-profunctor-lenses (PureScript). =traverseOf= uses the Star profunctor
+  and works with Eff and Aff.
+  https://pursuit.purescript.org/packages/purescript-profunctor-lenses
+- fp-go (Go). Optics (Lens, Prism, Traversal) sit next to IO, Reader and other
+  monads. https://github.com/oleksiisavenkov/fp-go
+- vitrea (Haskell, mroman42). All optics are cases of one profunctor definition via
+  the profunctor representation theorem. Monadic lenses appear as mixed optics.
+  The README states there is no consensus on laws for mixed optics in general,
+  except specific cases such as monadic lenses. https://github.com/mroman42/vitrea
+
+** What this means for this repository (inferred)
+
+- The outside split matches the two situations in research/effectful-optics.org:
+  effects around a pure optic, and effects in the optic's own functions.
+- Mainstream libraries implement only the first. None of the surveyed libraries
+  makes the optic's own read or write effectful as a supported feature. That
+  remains research literature.
+- A Free value is a monad, so the monadic-lens literature applies to scenario B of
+  the repo research directly. The repo proposal "laws relative to a handler, with
+  equal results and equal effect traces" is the handler-level form of MGetPut and
+  MPutGet.
+- "Different monads per direction" (ICFP 2025) maps to =compose-handlers=. One run
+  can handle the read effect and the write effect with different handlers.
+- No work was found that combines freer or extensible effects with optics. As far
+  as this survey shows, that combination is unpublished.
+
+* Scenarios
+
+** Scenario 1: keep the repo plan unchanged
+
+Take: nothing new. The existing research recommendation stands. Use pure optics
+with effects sequenced around them now, and effectful optic structs when a use
+case appears.
+
+Gains: no new work. The outside survey confirms the plan matches where the
+mainstream is.
+
+Costs: none.
+
+** Scenario 2: specify effectful optics now, informed by the outside literature
+
+Take: write the spec for scenario B of the repo research. Take the laws from
+"Reflections on Monadic Lenses" and "Effectful Lenses" (MGetPut, MPutGet,
+round-trip properties relative to a handler). Decide explicitly whether read and
+write may use different effects.
+
+Gains: the laws come from peer-reviewed work. The different-effects question gets
+answered once.
+
+Costs: spec work now, without a concrete use case. The vitrea README warns that
+laws for mixed optics have no general consensus, so some law decisions will stay
+open.
+
+** Scenario 3: add effectful update functions over pure optics first
+
+Take: a smaller feature in the style of the mainstream libraries. Allow the
+function applied to the focus to return a Free value, so =over= sequences effects.
+The optic's own read and write stay pure.
+
+Gains: this is the form mainstream libraries actually provide. It covers the
+repeating read-modify-write pattern with less machinery than full effectful optics.
+
+Costs: a new feature and spec. It does not cover the case where the optic's own
+read or write must perform an effect.
+
+* Recommendation
+
+Take scenario 1 now. It matches the existing research recommendation, and the
+outside survey gives no reason to change it.
+
+Take scenario 3 when the same effectful read-modify-write pattern repeats in many
+places. Mainstream libraries show this is the commonly needed form.
+
+Take scenario 2 only when a concrete use case needs the optic's own read or write
+to perform an effect. Base its laws on the monadic-lens literature. Decide the
+different-effects-per-direction question there. =compose-handlers= already supports
+it.
+
+Limits: this survey used web search only. I read the papers as abstracts and search
+summaries, not as full texts. Library capabilities come from documentation
+summaries. I did not read the library source. The zio-optics and fp-go claims are
+the least verified.
+
+* Open questions
+
+1. Should the optic's read and write be allowed to use different effects (the ICFP
+   2025 style)? =compose-handlers= supports it. The repo research left handler
+   assumptions open.
+2. Which law statements should a future effectful-optics spec adopt: MGetPut and
+   MPutGet relative to a handler with effect traces, or the bx round-trip
+   properties?
+3. How much of the survey can be trusted without reading the full papers and
+   library sources?
+
+* Related
+
+- [[file:effectful-optics.org][Research: Optics with effects through the freer monad]] (final). The
+  repo-internal proposal this survey informs.
+- [[file:traversals.org][Research: Traversals and lens-prism composition]] (final).
+- [[file:../design/decisions/0003-pure-and-effectful-code.org][Decision 0003: pure and effectful code are separated; handlers perform effects]].
+- [[file:../design/features/prism.org][Spec: prism]] (draft).
